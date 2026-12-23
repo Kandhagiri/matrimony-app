@@ -1,25 +1,26 @@
 .app-container {
   min-height: 100vh;
-  padding: 20px;
+  padding: 0;
 }
 
 .tamil-heading {
-  font-family: 'Noto Sans Tamil', sans-serif;
+  font-family: 'Nirmala UI', 'Noto Sans Tamil', 'Tamil Sangam MN', 'Segoe UI', system-ui, sans-serif;
   font-weight: 700;
-  color: #1260ae;
+  color: #0F172A;
 }
 
 .tamil-heading-title {
-  font-family: 'Noto Sans Tamil', sans-serif;
+  font-family: 'Nirmala UI', 'Noto Sans Tamil', 'Tamil Sangam MN', 'Segoe UI', system-ui, sans-serif;
   font-weight: 700;
-  color: #ebeff3;
+  color: #0F172A;
 }
+
 .tamil-text {
-  font-family: 'Noto Sans Tamil', sans-serif;
+  font-family: 'Nirmala UI', 'Noto Sans Tamil', 'Tamil Sangam MN', 'Segoe UI', system-ui, sans-serif;
 }
 
 .custom-button {
-  font-family: 'Noto Sans Tamil', sans-serif;
+  font-family: 'Nirmala UI', 'Noto Sans Tamil', 'Tamil Sangam MN', 'Segoe UI', system-ui, sans-serif;
   font-weight: 600;
   padding: 12px 24px;
   font-size: 16px;
@@ -27,13 +28,10 @@
 
 @media print {
   body {
-    background: white;
+    background: #FFFFFF;
   }
-  
+
   .no-print {
     display: none !important;
   }
 }
-
-
-

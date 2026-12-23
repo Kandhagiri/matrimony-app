@@ -203,6 +203,14 @@ class ExportService {
     }
     throw new Error('Backup file not found');
   }
+
+  async exportData() {
+    return this.createBackup();
+  }
+
+  async importData(backupFilePath) {
+    return this.restoreBackup(backupFilePath);
+  }
 }
 
 module.exports = ExportService;

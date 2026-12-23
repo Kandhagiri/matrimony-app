@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-    Container,
     Paper,
     Typography,
     Box,
@@ -10,7 +9,8 @@ import {
     FormControlLabel,
     Alert,
 } from '@mui/material';
-import { ArrowBack, Print } from '@mui/icons-material';
+import { Print } from '@mui/icons-material';
+import { NAVY_TEAL } from '../theme';
 
 const AddressPrint = ({ onNavigate }) => {
     const [profiles, setProfiles] = useState([]);
@@ -173,22 +173,26 @@ const AddressPrint = ({ onNavigate }) => {
     };
 
     return (
-        <Container maxWidth="lg">
-            <Paper sx={{ p: 3, mt: 2 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+            {/* Header Bar */}
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    justifyContent: 'space-between',
+                    alignItems: { xs: 'flex-start', sm: 'center' },
+                    gap: 1.5,
+                }}
+            >
+                <Box>
                     <Typography variant="h4" className="tamil-heading">
                         முகவரி அச்சிடுதல்
                     </Typography>
-                    <Button
-                        startIcon={<ArrowBack />}
-                        onClick={() => onNavigate('main')}
-                        className="tamil-text"
-                    >
-                        முதன்மை பட்டி
-                    </Button>
+                    <Typography variant="body2" className="tamil-text">
+                        A4 தாளில் 3×6 ஸ்டிக்கர் கட்டமைப்பு முன்னோட்டம்
+                    </Typography>
                 </Box>
-
-                <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
                     <FormControlLabel
                         control={
                             <Checkbox
@@ -196,53 +200,75 @@ const AddressPrint = ({ onNavigate }) => {
                                 onChange={(e) => setOnlyActive(e.target.checked)}
                             />
                         }
-                        label="செயலில் உள்ளவை மட்டும் (Active Only)"
-                        className="tamil-text"
+                        label="செயலில் உள்ளவை மட்டும்"
+                        sx={{ m: 0 }}
                     />
-
                     <Button
                         variant="contained"
                         startIcon={<Print />}
                         onClick={handlePrint}
                         disabled={loading || profiles.length === 0}
-                        className="tamil-text"
                     >
                         அச்சிடு ({profiles.length})
                     </Button>
                 </Box>
+            </Box>
 
-                {error && (
-                    <Alert severity="error" sx={{ mb: 2 }}>
-                        {error}
-                    </Alert>
-                )}
+            {error && (
+                <Alert severity="error">
+                    {error}
+                </Alert>
+            )}
 
-                <Typography variant="subtitle1" gutterBottom sx={{ color: 'text.secondary' }}>
-                    முன்னோட்டம் (முதல் 6 பதிவுகள்):
+            {/* A4 Sheet Preview Container */}
+            <Paper sx={{ p: { xs: 2, md: 3 }, backgroundColor: NAVY_TEAL.surfaceAlt }}>
+                <Typography variant="subtitle2" sx={{ color: NAVY_TEAL.muted, mb: 2 }}>
+                    முன்னோட்டம் (முதல் 18 பதிவுகள்):
                 </Typography>
 
-                <Grid container spacing={2}>
-                    {profiles.slice(0, 6).map((profile) => (
-                        <Grid item xs={12} sm={6} md={4} key={profile.ProfileID}>
-                            <Paper variant="outlined" sx={{ p: 2, borderStyle: 'dashed' }}>
-                                <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 1 }}>
-                                    {profile.FatherName} (த/பெ)
-                                </Typography>
-                                <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-                                    {profile.Address}
-                                </Typography>
-                            </Paper>
-                        </Grid>
-                    ))}
-                </Grid>
+                <Box
+                    sx={{
+                        backgroundColor: '#FFFFFF',
+                        border: `1px solid ${NAVY_TEAL.border}`,
+                        borderRadius: 2,
+                        p: { xs: 2, md: 3 },
+                        maxWidth: 1020,
+                        mx: 'auto',
+                    }}
+                >
+                    <Grid container spacing={2}>
+                        {profiles.slice(0, 18).map((profile) => (
+                            <Grid item xs={12} sm={6} md={4} key={profile.ProfileID}>
+                                <Box
+                                    sx={{
+                                        p: 1.75,
+                                        height: '100%',
+                                        border: '1px dashed #94A3B8',
+                                        borderRadius: 1.5,
+                                    }}
+                                >
+                                    <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5, color: NAVY_TEAL.ink }}>
+                                        {profile.FatherName} (த/பெ)
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ display: 'block', color: NAVY_TEAL.primary, fontFamily: 'monospace', fontWeight: 600, mb: 0.5 }}>
+                                        {profile.ProfileID}
+                                    </Typography>
+                                    <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', color: NAVY_TEAL.ink, fontSize: '0.82rem' }}>
+                                        {profile.Address}
+                                    </Typography>
+                                </Box>
+                            </Grid>
+                        ))}
+                    </Grid>
+                </Box>
 
-                {profiles.length > 6 && (
-                    <Typography sx={{ mt: 2, textAlign: 'center', color: 'text.secondary' }}>
-                        ... மற்றும் {profiles.length - 6} முகவரிகள்
+                {profiles.length > 18 && (
+                    <Typography variant="body2" sx={{ mt: 2, textAlign: 'center', color: NAVY_TEAL.muted }}>
+                        ... மற்றும் {profiles.length - 18} முகவரிகள்
                     </Typography>
                 )}
             </Paper>
-        </Container>
+        </Box>
     );
 };
 

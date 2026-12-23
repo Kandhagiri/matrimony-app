@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Container,
+  Avatar,
   Paper,
   Button,
+  Chip,
+  Divider,
   Typography,
   Box,
   Grid,
@@ -11,7 +13,8 @@ import {
   Select,
   MenuItem,
 } from '@mui/material';
-import { ArrowBack, Print, Male, Female } from '@mui/icons-material';
+import { Print } from '@mui/icons-material';
+import { NAVY_TEAL } from '../theme';
 import { formatDateForDisplay, calculateAge } from '../utils/dateUtils';
 
 const YearlyReport = ({ onNavigate }) => {
@@ -468,154 +471,164 @@ const YearlyReport = ({ onNavigate }) => {
   };
 
   return (
-    <Container maxWidth="lg">
-      <Paper sx={{ p: 3, mt: 2 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      {/* Header Bar */}
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between',
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          gap: 1.5,
+        }}
+      >
+        <Box>
           <Typography variant="h4" className="tamil-heading">
-            வருடாந்திர பட்டியல் - {currentYear}
+            வருடாந்திர பட்டியல் — {currentYear}
           </Typography>
-          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-            <FormControl size="small" sx={{ minWidth: 150 }}>
-              <InputLabel>பாலினம்</InputLabel>
-              <Select
-                value={genderFilter}
-                onChange={handleGenderFilterChange}
-                label="பாலினம்"
-              >
-                <MenuItem value="all">அனைத்தும்</MenuItem>
-                <MenuItem value="male">ஆண்</MenuItem>
-                <MenuItem value="female">பெண்</MenuItem>
-              </Select>
-            </FormControl>
-            <Button
-              variant="contained"
-              startIcon={<Print />}
-              onClick={handlePrint}
-              className="tamil-text"
-            >
-              அச்சிடு
-            </Button>
-            <Button
-              startIcon={<ArrowBack />}
-              onClick={() => onNavigate('main')}
-              className="tamil-text"
-            >
-              முதன்மை பட்டி
-            </Button>
-          </Box>
+          <Typography variant="body2" className="tamil-text">
+            A4 அச்சு முன்னோட்டம் (பக்கத்திற்கு 6 சுயவிவர அட்டைகள்)
+          </Typography>
         </Box>
+        <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center', flexWrap: 'wrap' }}>
+          <FormControl size="small" sx={{ minWidth: 150 }}>
+            <InputLabel>பாலினம்</InputLabel>
+            <Select
+              value={genderFilter}
+              onChange={handleGenderFilterChange}
+              label="பாலினம்"
+            >
+              <MenuItem value="all">அனைத்தும்</MenuItem>
+              <MenuItem value="male">ஆண்</MenuItem>
+              <MenuItem value="female">பெண்</MenuItem>
+            </Select>
+          </FormControl>
+          <Button
+            variant="contained"
+            startIcon={<Print />}
+            onClick={handlePrint}
+            disabled={loading || filteredProfiles.length === 0}
+          >
+            அச்சிடு ({filteredProfiles.length})
+          </Button>
+        </Box>
+      </Box>
 
-        {loading ? (
+      {/* Summary Chips */}
+      <Box sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap' }}>
+        <Chip
+          label={`காண்பிக்கப்படுபவை: ${filteredProfiles.length}`}
+          sx={{ backgroundColor: NAVY_TEAL.primarySoft, color: NAVY_TEAL.primary, fontWeight: 700 }}
+        />
+        <Chip
+          label={`மொத்த சுயவிவரங்கள்: ${profiles.length}`}
+          sx={{ backgroundColor: NAVY_TEAL.accentSoft, color: NAVY_TEAL.success, fontWeight: 700 }}
+        />
+      </Box>
+
+      {loading ? (
+        <Paper sx={{ p: 4, textAlign: 'center' }}>
           <Typography>ஏற்றுகிறது...</Typography>
-        ) : (
-          <Box>
-            <Typography variant="h6" className="tamil-text" gutterBottom>
-              மொத்த சுயவிவரங்கள்: {filteredProfiles.length} {genderFilter !== 'all' && `(${profiles.length} மொத்தம்)`}
-            </Typography>
-            <Grid container spacing={2}>
-              {filteredProfiles.map((profile) => {
-                const age = calculateAge(profile.DateOfBirth);
-                return (
-                  <Grid item xs={12} sm={6} md={4} key={profile.ProfileID}>
-                    <Paper sx={{ p: 2, display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
-                      <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
-                        {profile.Photos && Array.isArray(profile.Photos) && profile.Photos.length > 0 ? (
-                          <Box
-                            component="img"
-                            src={profile.Photos[0].data}
-                            alt={profile.Name}
-                            sx={{
-                              width: 80,
-                              height: 80,
-                              objectFit: 'cover',
-                              borderRadius: 1,
-                            }}
-                          />
-                        ) : (
-                          <Box
-                            sx={{
-                              width: 80,
-                              height: 80,
-                              bgcolor: 'grey.200',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              borderRadius: 1,
-                            }}
-                          >
-                            {(profile.Gender === 'ஆண்' || profile.Gender === 'Male' || profile.Gender === 'male') ? (
-                              <Male sx={{ fontSize: 50, color: '#2196f3' }} />
-                            ) : (
-                              <Female sx={{ fontSize: 50, color: '#e91e63' }} />
-                            )}
-                          </Box>
-                        )}
-                        <Box>
-                          <Typography variant="h6" className="tamil-text">
-                            {profile.Name}
-                          </Typography>
-                          <Typography variant="body2" color="textSecondary">
-                            ID: {profile.ProfileID}
-                          </Typography>
-                        </Box>
-                      </Box>
-                      <Typography variant="body2">
-                        <Box component="span" sx={{ color: 'text.secondary' }}>வயது:</Box> <strong>{age} ஆண்டுகள்</strong> | <Box component="span" sx={{ color: 'text.secondary' }}>பாலினம்:</Box> <strong>{profile.Gender}</strong>
+        </Paper>
+      ) : (
+        <Grid container spacing={2}>
+          {filteredProfiles.map((profile) => {
+            const age = calculateAge(profile.DateOfBirth);
+            const isMale =
+              profile.Gender === 'ஆண்' || profile.Gender === 'Male' || profile.Gender === 'male';
+            const hasPhoto =
+              profile.Photos && Array.isArray(profile.Photos) && profile.Photos.length > 0;
+
+            return (
+              <Grid item xs={12} sm={6} lg={4} key={profile.ProfileID}>
+                <Paper sx={{ p: 2.25, display: 'flex', flexDirection: 'column', height: '100%' }}>
+                  <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', mb: 1.5 }}>
+                    <Avatar
+                      src={hasPhoto ? profile.Photos[0].data : undefined}
+                      alt={profile.Name}
+                      sx={{
+                        width: 52,
+                        height: 52,
+                        fontWeight: 700,
+                        backgroundColor: isMale ? NAVY_TEAL.maleBg : NAVY_TEAL.femaleBg,
+                        color: isMale ? NAVY_TEAL.maleFg : NAVY_TEAL.femaleFg,
+                      }}
+                    >
+                      {(profile.Name || 'சு').slice(0, 2)}
+                    </Avatar>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.25 }} noWrap>
+                        {profile.Name}
                       </Typography>
-                      {profile.FatherName && (
-                        <Typography variant="body2">
-                          <Box component="span" sx={{ color: 'text.secondary' }}>தந்தை:</Box> <strong>{profile.FatherName}</strong>
-                        </Typography>
-                      )}
-                      {profile.MotherName && (
-                        <Typography variant="body2">
-                          <Box component="span" sx={{ color: 'text.secondary' }}>தாய்:</Box> <strong>{profile.MotherName}</strong>
-                        </Typography>
-                      )}
-                      {profile.Height && profile.Height !== '0' && Number(profile.Height) !== 0 && (
-                        <Typography variant="body2">
-                          <Box component="span" sx={{ color: 'text.secondary' }}>உயரம்:</Box> <strong>{profile.Height} செ.மீ</strong>
-                        </Typography>
-                      )}
-                      {profile.SkinComplexion && (
-                        <Typography variant="body2">
-                          <Box component="span" sx={{ color: 'text.secondary' }}>தோல் நிறம்:</Box> <strong>{profile.SkinComplexion}</strong>
-                        </Typography>
-                      )}
-                      {((profile.Widower === true || profile.Widower === 1) || (profile.Divorcee === true || profile.Divorcee === 1)) && (
-                        <Typography variant="body2">
-                          <Box component="span" sx={{ color: 'text.secondary' }}>நிலை:</Box> <strong>
-                            {[
-                              (profile.Widower === true || profile.Widower === 1) ? 'விதவை/விதவர்' : '',
-                              (profile.Divorcee === true || profile.Divorcee === 1) ? 'விவாகரத்து பெற்றவர்' : ''
-                            ].filter(Boolean).join(' | ')}
-                          </strong>
-                        </Typography>
-                      )}
-                      {profile.EducationDetails && (
-                        <Typography variant="body2">
-                          <Box component="span" sx={{ color: 'text.secondary' }}>கல்வி:</Box> <strong>{profile.EducationDetails}</strong>
-                        </Typography>
-                      )}
-                      {profile.OccupationDetails && (
-                        <Typography variant="body2">
-                          <Box component="span" sx={{ color: 'text.secondary' }}>தொழில்:</Box> <strong>{profile.OccupationDetails}</strong>
-                        </Typography>
-                      )}
-                      {profile.Salary && (
-                        <Typography variant="body2">
-                          <Box component="span" sx={{ color: 'text.secondary' }}>சம்பளம்:</Box> <strong>₹{profile.Salary}</strong>
-                        </Typography>
-                      )}
-                    </Paper>
-                  </Grid>
-                );
-              })}
-            </Grid>
-          </Box>
-        )}
-      </Paper>
-    </Container>
+                      <Typography variant="caption" sx={{ fontFamily: 'monospace', fontWeight: 700, color: NAVY_TEAL.primary }}>
+                        {profile.ProfileID} • {profile.Gender}
+                      </Typography>
+                    </Box>
+                  </Box>
+
+                  <Divider sx={{ mb: 1.25 }} />
+
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.6 }}>
+                    <Typography variant="body2" sx={{ color: NAVY_TEAL.ink }}>
+                      <Box component="span" sx={{ color: NAVY_TEAL.muted }}>வயது:</Box> <strong>{age} ஆண்டுகள்</strong>
+                    </Typography>
+                    {profile.FatherName && (
+                      <Typography variant="body2" sx={{ color: NAVY_TEAL.ink }}>
+                        <Box component="span" sx={{ color: NAVY_TEAL.muted }}>தந்தை:</Box> <strong>{profile.FatherName}</strong>
+                      </Typography>
+                    )}
+                    {profile.MotherName && (
+                      <Typography variant="body2" sx={{ color: NAVY_TEAL.ink }}>
+                        <Box component="span" sx={{ color: NAVY_TEAL.muted }}>தாய்:</Box> <strong>{profile.MotherName}</strong>
+                      </Typography>
+                    )}
+                    {profile.Height && profile.Height !== '0' && Number(profile.Height) !== 0 && (
+                      <Typography variant="body2" sx={{ color: NAVY_TEAL.ink }}>
+                        <Box component="span" sx={{ color: NAVY_TEAL.muted }}>உயரம்:</Box> <strong>{profile.Height} செ.மீ</strong>
+                      </Typography>
+                    )}
+                    {profile.SkinComplexion && (
+                      <Typography variant="body2" sx={{ color: NAVY_TEAL.ink }}>
+                        <Box component="span" sx={{ color: NAVY_TEAL.muted }}>தோல் நிறம்:</Box> <strong>{profile.SkinComplexion}</strong>
+                      </Typography>
+                    )}
+                    {((profile.Widower === true || profile.Widower === 1) || (profile.Divorcee === true || profile.Divorcee === 1)) && (
+                      <Typography variant="body2" sx={{ color: NAVY_TEAL.ink }}>
+                        <Box component="span" sx={{ color: NAVY_TEAL.muted }}>நிலை:</Box>{' '}
+                        <strong>
+                          {[
+                            (profile.Widower === true || profile.Widower === 1) ? 'விதவை/விதவர்' : '',
+                            (profile.Divorcee === true || profile.Divorcee === 1) ? 'விவாகரத்து பெற்றவர்' : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' | ')}
+                        </strong>
+                      </Typography>
+                    )}
+                    {profile.EducationDetails && (
+                      <Typography variant="body2" sx={{ color: NAVY_TEAL.ink }}>
+                        <Box component="span" sx={{ color: NAVY_TEAL.muted }}>கல்வி:</Box> <strong>{profile.EducationDetails}</strong>
+                      </Typography>
+                    )}
+                    {profile.OccupationDetails && (
+                      <Typography variant="body2" sx={{ color: NAVY_TEAL.ink }}>
+                        <Box component="span" sx={{ color: NAVY_TEAL.muted }}>தொழில்:</Box> <strong>{profile.OccupationDetails}</strong>
+                      </Typography>
+                    )}
+                    {profile.Salary && (
+                      <Typography variant="body2" sx={{ color: NAVY_TEAL.ink }}>
+                        <Box component="span" sx={{ color: NAVY_TEAL.muted }}>சம்பளம்:</Box>{' '}
+                        <strong style={{ color: NAVY_TEAL.primary }}>₹{Number(profile.Salary).toLocaleString('en-IN')}</strong>
+                      </Typography>
+                    )}
+                  </Box>
+                </Paper>
+              </Grid>
+            );
+          })}
+        </Grid>
+      )}
+    </Box>
   );
 };
 

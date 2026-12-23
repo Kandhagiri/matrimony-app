@@ -351,6 +351,27 @@ class DatabaseService {
   searchProfiles(criteria) {
     let profiles = this.getAllProfiles();
 
+    if (criteria.query && criteria.query.trim()) {
+      const q = criteria.query.trim().toLowerCase();
+      profiles = profiles.filter(p => {
+        const haystack = [
+          p.ProfileID,
+          p.Name,
+          p.FatherName,
+          p.Education,
+          p.EducationDetails,
+          p.Occupation,
+          p.OccupationDetails,
+          p.Horoscope && p.Horoscope.natchathiram,
+          p.Horoscope && p.Horoscope.rasi,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(q);
+      });
+    }
+
     if (criteria.profileId) {
       profiles = profiles.filter(p =>
         p.ProfileID.toLowerCase().includes(criteria.profileId.toLowerCase())
@@ -383,6 +404,12 @@ class DatabaseService {
 
     if (criteria.education) {
       profiles = profiles.filter(p => p.Education === criteria.education);
+    }
+
+    if (criteria.natchathiram) {
+      profiles = profiles.filter(p =>
+        p.Horoscope && p.Horoscope.natchathiram === criteria.natchathiram
+      );
     }
 
     if (criteria.occupation) {

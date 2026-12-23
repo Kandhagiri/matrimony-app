@@ -1,32 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Box,
-  Grid,
-  Paper,
-  TextField,
-  Select,
-  MenuItem,
-  FormControl,
-  InputLabel,
   Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControl,
+  Grid,
+  InputLabel,
+  MenuItem,
+  Select,
+  TextField,
   Typography,
-  Table,
-  TableBody,
-  TableCell,
-  TableRow,
-  TableContainer,
 } from '@mui/material';
+import { NAVY_TEAL } from '../theme';
 import { disablePramukhIME } from '../utils/tamilTransliteration';
 import { normalizeNatchathiram } from '../utils/dataSanitization';
 
 const RASIS = [
   'மேஷம்', 'ரிஷபம்', 'மிதுனம்', 'கடகம்', 'சிம்மம்', 'கன்னி',
-  'துலாம்', 'விருச்சிகம்', 'தனுசு', 'மகரம்', 'கும்பம்', 'மீனம்'
+  'துலாம்', 'விருச்சிகம்', 'தனுசு', 'மகரம்', 'கும்பம்', 'மீனம்',
 ];
 
 const NATCHATHIRAMS = [
@@ -34,11 +29,11 @@ const NATCHATHIRAMS = [
   'புனர்பூசம்', 'பூசம்', 'ஆயில்யம்', 'மகம்', 'பூரம்', 'உத்திரம்',
   'அஸ்தம்', 'சித்திரை', 'சுவாதி', 'விசாகம்', 'அனுஷம்', 'கேட்டை',
   'மூலம்', 'பூராடம்', 'உத்திராடம்', 'திருவோணம்', 'அவிட்டம்', 'சதயம்',
-  'பூரட்டாதி', 'உத்திரட்டாதி', 'ரேவதி'
+  'பூரட்டாதி', 'உத்திரட்டாதி', 'ரேவதி',
 ];
 
 const DISAIS = [
-  'சூரியன்', 'சந்திரன்', 'செவ்வாய்', 'புதன்', 'குரு', 'சுக்கிரன்', 'சனி', 'ராகு', 'கேது'
+  'சூரியன்', 'சந்திரன்', 'செவ்வாய்', 'புதன்', 'குரு', 'சுக்கிரன்', 'சனி', 'ராகு', 'கேது',
 ];
 
 const GRAHAS = [
@@ -54,6 +49,8 @@ const GRAHAS = [
   { name: 'லக்னம்', abbrev: 'ல' },
 ];
 
+const emptyGrahas = () => Array(12).fill(null).map(() => []);
+
 const HoroscopeForm = ({ horoscope = {}, onChange, dateOfBirth }) => {
   const [localHoroscope, setLocalHoroscope] = useState({
     rasi: '',
@@ -63,9 +60,13 @@ const HoroscopeForm = ({ horoscope = {}, onChange, dateOfBirth }) => {
     birthTime: '',
     disai: '',
     iruppu: '',
-    grahas: Array(12).fill(null).map(() => []),
+    grahas: emptyGrahas(),
     ...horoscope,
     natchathiram: normalizeNatchathiram(horoscope?.natchathiram),
+    grahas:
+      Array.isArray(horoscope?.grahas) && horoscope.grahas.length === 12
+        ? horoscope.grahas
+        : emptyGrahas(),
   });
 
   const [grahaDialog, setGrahaDialog] = useState({ open: false, houseIndex: null });
@@ -97,14 +98,14 @@ const HoroscopeForm = ({ horoscope = {}, onChange, dateOfBirth }) => {
   };
 
   const handleHouseClick = (houseIndex) => {
-    if (houseIndex === -1) return; // Merged cell
-    setSelectedGrahas([...localHoroscope.grahas[houseIndex] || []]);
+    if (houseIndex === -1) return;
+    setSelectedGrahas([...(localHoroscope.grahas[houseIndex] || [])]);
     setGrahaDialog({ open: true, houseIndex });
   };
 
   const handleGrahaToggle = (grahaName) => {
     if (selectedGrahas.includes(grahaName)) {
-      setSelectedGrahas(selectedGrahas.filter(g => g !== grahaName));
+      setSelectedGrahas(selectedGrahas.filter((g) => g !== grahaName));
     } else {
       setSelectedGrahas([...selectedGrahas, grahaName]);
     }
@@ -118,583 +119,273 @@ const HoroscopeForm = ({ horoscope = {}, onChange, dateOfBirth }) => {
   };
 
   const getGrahaAbbrev = (grahaName) => {
-    const graha = GRAHAS.find(g => g.name === grahaName);
+    const graha = GRAHAS.find((g) => g.name === grahaName);
     return graha ? graha.abbrev : grahaName;
+  };
+
+  const renderHouse = (houseIndex) => {
+    const houseGrahas = localHoroscope.grahas[houseIndex] || [];
+    return (
+      <Box
+        onClick={() => handleHouseClick(houseIndex)}
+        sx={{
+          p: 1,
+          minHeight: 88,
+          cursor: 'pointer',
+          borderRight: `1.5px solid ${NAVY_TEAL.chartLine}`,
+          borderBottom: `1.5px solid ${NAVY_TEAL.chartLine}`,
+          backgroundColor: NAVY_TEAL.surface,
+          display: 'flex',
+          flexDirection: 'column',
+          transition: 'background-color 0.12s ease',
+          '&:hover': {
+            backgroundColor: NAVY_TEAL.primarySoft,
+          },
+        }}
+      >
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+          <Typography variant="caption" sx={{ color: NAVY_TEAL.muted, fontSize: '0.68rem', fontWeight: 600 }}>
+            {houseIndex + 1}
+          </Typography>
+          <Typography variant="caption" sx={{ color: NAVY_TEAL.primary, fontSize: '0.75rem', fontWeight: 700, lineHeight: 1 }}>
+            +
+          </Typography>
+        </Box>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.4, justifyContent: 'center', alignItems: 'center', flex: 1 }}>
+          {houseGrahas.length > 0 ? (
+            houseGrahas.map((graha) => (
+              <Chip
+                key={graha}
+                label={getGrahaAbbrev(graha)}
+                size="small"
+                sx={{
+                  height: 23,
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  borderRadius: 1,
+                  backgroundColor: NAVY_TEAL.chartChipBg,
+                  color: NAVY_TEAL.chartChipFg,
+                  '& .MuiChip-label': { px: 0.8 },
+                }}
+              />
+            ))
+          ) : (
+            <Typography variant="caption" sx={{ fontSize: '0.68rem', color: '#94A3B8' }}>
+              சேர்க்க
+            </Typography>
+          )}
+        </Box>
+      </Box>
+    );
   };
 
   return (
     <Box>
-      {/* Basic Information Table */}
-      <TableContainer component={Paper} sx={{ mb: 3 }}>
-        <Table size="small">
-          <TableBody>
-            <TableRow>
-              <TableCell sx={{ fontWeight: 'bold', width: '25%' }}>ராசி</TableCell>
-              <TableCell sx={{ width: '25%' }}>
-                <FormControl fullWidth size="small">
-                  <InputLabel>ராசி</InputLabel>
-                  <Select
-                    value={localHoroscope.rasi}
-                    onChange={(e) => handleChange('rasi', e.target.value)}
-                    label="ராசி"
-                  >
-                    {RASIS.map((rasi) => (
-                      <MenuItem key={rasi} value={rasi}>
-                        {rasi}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </TableCell>
-              <TableCell sx={{ fontWeight: 'bold', width: '25%' }}>நட்சத்திரம்</TableCell>
-              <TableCell sx={{ width: '25%' }}>
-                <FormControl fullWidth size="small">
-                  <InputLabel>நட்சத்திரம்</InputLabel>
-                  <Select
-                    value={localHoroscope.natchathiram}
-                    onChange={(e) => handleChange('natchathiram', e.target.value)}
-                    label="நட்சத்திரம்"
-                  >
-                    {NATCHATHIRAMS.map((natch) => (
-                      <MenuItem key={natch} value={natch}>
-                        {natch}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell sx={{ fontWeight: 'bold' }}>பாதம்</TableCell>
-              <TableCell>
-                <FormControl fullWidth size="small">
-                  <InputLabel>பாதம்</InputLabel>
-                  <Select
-                    value={localHoroscope.patham}
-                    onChange={(e) => handleChange('patham', e.target.value)}
-                    label="பாதம்"
-                  >
-                    <MenuItem value="">
-                      <em>தேர்வு செய்யவும்</em>
+      <Grid container spacing={3} alignItems="flex-start">
+        {/* Left: Horoscope fields */}
+        <Grid item xs={12} lg={5}>
+          <Grid container spacing={2}>
+            <Grid item xs={12}>
+              <FormControl fullWidth size="small">
+                <InputLabel>ராசி</InputLabel>
+                <Select
+                  value={localHoroscope.rasi}
+                  onChange={(e) => handleChange('rasi', e.target.value)}
+                  label="ராசி"
+                >
+                  {RASIS.map((rasi) => (
+                    <MenuItem key={rasi} value={rasi}>
+                      {rasi}
                     </MenuItem>
-                    {[1, 2, 3, 4].map((p) => (
-                      <MenuItem key={p} value={p.toString()}>
-                        {p}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </TableCell>
-              {/*  <TableCell sx={{ fontWeight: 'bold' }}>பிறந்த நேரம்</TableCell>
-              <TableCell>
-                <TextField
-                  type="time"
-                  value={localHoroscope.birthTime}
-                  onChange={(e) => handleChange('birthTime', e.target.value)}
-                  fullWidth
-                  size="small"
-                  InputLabelProps={{ shrink: true }}
-                  onFocus={(e) => disablePramukhIME(e.target)}
-                />
-              </TableCell> */}
-            </TableRow>
-            <TableRow>
-              <TableCell sx={{ fontWeight: 'bold' }}>திசை</TableCell>
-              <TableCell>
-                <FormControl fullWidth size="small">
-                  <InputLabel>திசை</InputLabel>
-                  <Select
-                    value={localHoroscope.disai}
-                    onChange={(e) => handleChange('disai', e.target.value)}
-                    label="திசை"
-                  >
-                    {DISAIS.map((disai) => (
-                      <MenuItem key={disai} value={disai}>
-                        {disai}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </TableCell>
-              <TableCell sx={{ fontWeight: 'bold' }}>இருப்பு</TableCell>
-              <TableCell>
-                <TextField
-                  value={localHoroscope.iruppu}
-                  onChange={(e) => handleChange('iruppu', e.target.value)}
-                  fullWidth
-                  size="small"
-                  placeholder="1-10-25"
-                  onFocus={(e) => disablePramukhIME(e.target)}
-                  helperText="ஆங்கிலத்தில் மட்டும் உள்ளிடவும்"
-                />
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </TableContainer>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid item xs={12}>
+              <FormControl fullWidth size="small">
+                <InputLabel>நட்சத்திரம்</InputLabel>
+                <Select
+                  value={localHoroscope.natchathiram}
+                  onChange={(e) => handleChange('natchathiram', e.target.value)}
+                  label="நட்சத்திரம்"
+                >
+                  {NATCHATHIRAMS.map((natch) => (
+                    <MenuItem key={natch} value={natch}>
+                      {natch}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <FormControl fullWidth size="small">
+                <InputLabel>பாதம்</InputLabel>
+                <Select
+                  value={localHoroscope.patham}
+                  onChange={(e) => handleChange('patham', e.target.value)}
+                  label="பாதம்"
+                >
+                  <MenuItem value="">
+                    <em>தேர்வு செய்யவும்</em>
+                  </MenuItem>
+                  {[1, 2, 3, 4].map((p) => (
+                    <MenuItem key={p} value={p.toString()}>
+                      {p}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <FormControl fullWidth size="small">
+                <InputLabel>திசை</InputLabel>
+                <Select
+                  value={localHoroscope.disai}
+                  onChange={(e) => handleChange('disai', e.target.value)}
+                  label="திசை"
+                >
+                  {DISAIS.map((disai) => (
+                    <MenuItem key={disai} value={disai}>
+                      {disai}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                label="இருப்பு"
+                value={localHoroscope.iruppu}
+                onChange={(e) => handleChange('iruppu', e.target.value)}
+                fullWidth
+                size="small"
+                placeholder="1-10-25"
+                onFocus={(e) => disablePramukhIME(e.target)}
+                helperText="ஆங்கிலத்தில் மட்டும் உள்ளிடவும்"
+              />
+            </Grid>
+          </Grid>
+        </Grid>
 
-      {/* Horoscope Chart */}
-      <Typography variant="h6" gutterBottom sx={{ mb: 2 }}>
-        ஜாதக வரைபடம்
-      </Typography>
-      <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
-            gridTemplateRows: 'repeat(4, 1fr)',
-            gap: 0,
-            maxWidth: 600,
-            width: '100%',
-          }}
-        >
-          {/* Row 1: Houses 12, 1, 2, 3 */}
-          <Paper
-            sx={{
-              p: 1.5,
-              minHeight: 120,
-              cursor: 'pointer',
-              border: '2px solid',
-              borderColor: '#778089',
-              borderRadius: 1,
-              backgroundColor: '#ffffff',
-              '&:hover': {
-                backgroundColor: '#e3f2fd',
-                borderColor: '#1565c0',
-                transform: 'scale(1.02)',
-                transition: 'all 0.2s',
-              },
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-            onClick={() => handleHouseClick(11)}
-          >
-            <Typography variant="caption" sx={{ display: 'none', mb: 1, color: '#778089', fontSize: '0.7rem' }}>
-              12
+        {/* Right: Interactive South Indian 4x4 Chart */}
+        <Grid item xs={12} lg={7}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.25 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: NAVY_TEAL.ink }}>
+              ராசி கட்டம் — கட்டத்தை கிளிக் செய்து கிரகங்களை சேர்க்கவும்
             </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center', flex: 1, alignItems: 'center' }}>
-              {(localHoroscope.grahas[11] || []).length > 0 ? (
-                (localHoroscope.grahas[11] || []).map((graha) => (
-                  <Chip key={graha} label={getGrahaAbbrev(graha)} size="small" color="primary" sx={{ fontSize: '0.7rem', height: 24, '& .MuiChip-label': { padding: '0 6px' } }} />
-                ))
-              ) : (
-                <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', fontStyle: 'italic' }}>
-                  கிளிக் செய்யவும்
-                </Typography>
-              )}
-            </Box>
-          </Paper>
-          <Paper
-            sx={{
-              p: 1.5,
-              minHeight: 120,
-              cursor: 'pointer',
-              border: '2px solid',
-              borderColor: '#778089',
-              borderRadius: 1,
-              backgroundColor: '#ffffff',
-              '&:hover': { backgroundColor: '#e3f2fd', borderColor: '#1565c0', transform: 'scale(1.02)', transition: 'all 0.2s' },
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-            onClick={() => handleHouseClick(0)}
-          >
-            <Typography variant="caption" sx={{ display: 'none', mb: 1, color: '#778089', fontSize: '0.7rem' }}>
-              1
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center', flex: 1, alignItems: 'center' }}>
-              {(localHoroscope.grahas[0] || []).length > 0 ? (
-                (localHoroscope.grahas[0] || []).map((graha) => (
-                  <Chip key={graha} label={getGrahaAbbrev(graha)} size="small" color="primary" sx={{ fontSize: '0.7rem', height: 24, '& .MuiChip-label': { padding: '0 6px' } }} />
-                ))
-              ) : (
-                <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', fontStyle: 'italic' }}>
-                  கிளிக் செய்யவும்
-                </Typography>
-              )}
-            </Box>
-          </Paper>
-          <Paper
-            sx={{
-              p: 1.5,
-              minHeight: 120,
-              cursor: 'pointer',
-              border: '2px solid',
-              borderColor: '#778089',
-              borderRadius: 1,
-              backgroundColor: '#ffffff',
-              '&:hover': { backgroundColor: '#e3f2fd', borderColor: '#1565c0', transform: 'scale(1.02)', transition: 'all 0.2s' },
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-            onClick={() => handleHouseClick(1)}
-          >
-            <Typography variant="caption" sx={{ display: 'none', mb: 1, color: '#778089', fontSize: '0.7rem' }}>
-              2
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center', flex: 1, alignItems: 'center' }}>
-              {(localHoroscope.grahas[1] || []).length > 0 ? (
-                (localHoroscope.grahas[1] || []).map((graha) => (
-                  <Chip key={graha} label={getGrahaAbbrev(graha)} size="small" color="primary" sx={{ fontSize: '0.7rem', height: 24, '& .MuiChip-label': { padding: '0 6px' } }} />
-                ))
-              ) : (
-                <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', fontStyle: 'italic' }}>
-                  கிளிக் செய்யவும்
-                </Typography>
-              )}
-            </Box>
-          </Paper>
-          <Paper
-            sx={{
-              p: 1.5,
-              minHeight: 120,
-              cursor: 'pointer',
-              border: '2px solid',
-              borderColor: '#778089',
-              borderRadius: 1,
-              backgroundColor: '#ffffff',
-              '&:hover': { backgroundColor: '#e3f2fd', borderColor: '#1565c0', transform: 'scale(1.02)', transition: 'all 0.2s' },
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-            onClick={() => handleHouseClick(2)}
-          >
-            <Typography variant="caption" sx={{ display: 'none', mb: 1, color: '#778089', fontSize: '0.7rem' }}>
-              3
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center', flex: 1, alignItems: 'center' }}>
-              {(localHoroscope.grahas[2] || []).length > 0 ? (
-                (localHoroscope.grahas[2] || []).map((graha) => (
-                  <Chip key={graha} label={getGrahaAbbrev(graha)} size="small" color="primary" sx={{ fontSize: '0.7rem', height: 24, '& .MuiChip-label': { padding: '0 6px' } }} />
-                ))
-              ) : (
-                <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', fontStyle: 'italic' }}>
-                  கிளிக் செய்யவும்
-                </Typography>
-              )}
-            </Box>
-          </Paper>
+          </Box>
 
-          {/* Row 2: House 11, Center (merged), House 4 */}
-          <Paper
+          <Box
             sx={{
-              p: 1.5,
-              minHeight: 120,
-              cursor: 'pointer',
-              border: '2px solid',
-              borderColor: '#778089',
-              borderRadius: 1,
-              backgroundColor: '#ffffff',
-              '&:hover': { backgroundColor: '#e3f2fd', borderColor: '#1565c0', transform: 'scale(1.02)', transition: 'all 0.2s' },
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-            onClick={() => handleHouseClick(10)}
-          >
-            <Typography variant="caption" sx={{ display: 'none', mb: 1, color: '#778089', fontSize: '0.7rem' }}>
-              11
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center', flex: 1, alignItems: 'center' }}>
-              {(localHoroscope.grahas[10] || []).length > 0 ? (
-                (localHoroscope.grahas[10] || []).map((graha) => (
-                  <Chip key={graha} label={getGrahaAbbrev(graha)} size="small" color="primary" sx={{ fontSize: '0.7rem', height: 24, '& .MuiChip-label': { padding: '0 6px' } }} />
-                ))
-              ) : (
-                <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', fontStyle: 'italic' }}>
-                  கிளிக் செய்யவும்
-                </Typography>
-              )}
-            </Box>
-          </Paper>
-          <Paper
-            sx={{
-              p: 2,
-              gridColumn: '2 / 4',
-              gridRow: '2 / 4',
-              minHeight: 242,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: '#fff3cd',
-              border: '2px solid #ffc107',
-              borderRadius: 2,
-              textAlign: 'center',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+              gridTemplateRows: 'repeat(4, auto)',
+              width: '100%',
+              borderTop: `1.5px solid ${NAVY_TEAL.chartLine}`,
+              borderLeft: `1.5px solid ${NAVY_TEAL.chartLine}`,
+              borderRadius: 1.5,
+              overflow: 'hidden',
             }}
           >
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            {/* Row 1: 12, 1, 2, 3 */}
+            {renderHouse(11)}
+            {renderHouse(0)}
+            {renderHouse(1)}
+            {renderHouse(2)}
+
+            {/* Row 2: 11, Center, 4 */}
+            {renderHouse(10)}
+            <Box
+              sx={{
+                gridColumn: '2 / 4',
+                gridRow: '2 / 4',
+                p: 2,
+                borderRight: `1.5px solid ${NAVY_TEAL.chartLine}`,
+                borderBottom: `1.5px solid ${NAVY_TEAL.chartLine}`,
+                backgroundColor: NAVY_TEAL.chartCenter,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                textAlign: 'center',
+                gap: 0.75,
+              }}
+            >
               <Box>
-                <Typography variant="caption" sx={{ fontWeight: 'bold', fontSize: '0.7rem', display: 'block', mb: 0.25 }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: NAVY_TEAL.muted, display: 'block' }}>
                   பிறந்த தேதி
                 </Typography>
-                <Typography variant="body2" sx={{ fontSize: '0.75rem' }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, color: NAVY_TEAL.ink }}>
                   {localHoroscope.birthDate || '-'}
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="caption" sx={{ fontWeight: 'bold', fontSize: '0.7rem', display: 'block', mb: 0.25 }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: NAVY_TEAL.muted, display: 'block' }}>
                   நட்சத்திரம்
                 </Typography>
-                <Typography variant="body2" sx={{ fontSize: '0.75rem' }}>
+                <Typography variant="body2" sx={{ fontWeight: 700, color: NAVY_TEAL.primary }}>
                   {localHoroscope.natchathiram || '-'}
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="caption" sx={{ fontWeight: 'bold', fontSize: '0.7rem', display: 'block', mb: 0.25 }}>
-                  திசை
+                <Typography variant="caption" sx={{ fontWeight: 700, color: NAVY_TEAL.muted, display: 'block' }}>
+                  திசை / இருப்பு
                 </Typography>
-                <Typography variant="body2" sx={{ fontSize: '0.75rem' }}>
-                  {localHoroscope.disai || '-'}
-                </Typography>
-              </Box>
-              <Box>
-                <Typography variant="caption" sx={{ fontWeight: 'bold', fontSize: '0.7rem', display: 'block', mb: 0.25 }}>
-                  இருப்பு
-                </Typography>
-                <Typography variant="body2" sx={{ fontSize: '0.75rem' }}>
-                  {localHoroscope.iruppu || '-'}
+                <Typography variant="body2" sx={{ fontWeight: 600, color: NAVY_TEAL.ink }}>
+                  {localHoroscope.disai || '-'} • {localHoroscope.iruppu || '-'}
                 </Typography>
               </Box>
             </Box>
-          </Paper>
-          <Paper
-            sx={{
-              p: 1.5,
-              minHeight: 120,
-              cursor: 'pointer',
-              border: '2px solid',
-              borderColor: '#778089',
-              borderRadius: 1,
-              backgroundColor: '#ffffff',
-              '&:hover': { backgroundColor: '#e3f2fd', borderColor: '#1565c0', transform: 'scale(1.02)', transition: 'all 0.2s' },
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-            onClick={() => handleHouseClick(3)}
-          >
-            <Typography variant="caption" sx={{ display: 'none', mb: 1, color: '#778089', fontSize: '0.7rem' }}>
-              4
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center', flex: 1, alignItems: 'center' }}>
-              {(localHoroscope.grahas[3] || []).length > 0 ? (
-                (localHoroscope.grahas[3] || []).map((graha) => (
-                  <Chip key={graha} label={getGrahaAbbrev(graha)} size="small" color="primary" sx={{ fontSize: '0.7rem', height: 24, '& .MuiChip-label': { padding: '0 6px' } }} />
-                ))
-              ) : (
-                <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', fontStyle: 'italic' }}>
-                  கிளிக் செய்யவும்
-                </Typography>
-              )}
-            </Box>
-          </Paper>
+            {renderHouse(3)}
 
-          {/* Row 3: House 10, (center already rendered), House 5 */}
-          <Paper
-            sx={{
-              p: 1.5,
-              minHeight: 120,
-              cursor: 'pointer',
-              border: '2px solid',
-              borderColor: '#778089',
-              borderRadius: 1,
-              backgroundColor: '#ffffff',
-              '&:hover': { backgroundColor: '#e3f2fd', borderColor: '#1565c0', transform: 'scale(1.02)', transition: 'all 0.2s' },
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-            onClick={() => handleHouseClick(9)}
-          >
-            <Typography variant="caption" sx={{ display: 'none', mb: 1, color: '#778089', fontSize: '0.7rem' }}>
-              10
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center', flex: 1, alignItems: 'center' }}>
-              {(localHoroscope.grahas[9] || []).length > 0 ? (
-                (localHoroscope.grahas[9] || []).map((graha) => (
-                  <Chip key={graha} label={getGrahaAbbrev(graha)} size="small" color="primary" sx={{ fontSize: '0.7rem', height: 24, '& .MuiChip-label': { padding: '0 6px' } }} />
-                ))
-              ) : (
-                <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', fontStyle: 'italic' }}>
-                  கிளிக் செய்யவும்
-                </Typography>
-              )}
-            </Box>
-          </Paper>
-          {/* Center is already rendered above */}
-          <Paper
-            sx={{
-              p: 1.5,
-              minHeight: 120,
-              cursor: 'pointer',
-              border: '2px solid',
-              borderColor: '#778089',
-              borderRadius: 1,
-              backgroundColor: '#ffffff',
-              '&:hover': { backgroundColor: '#e3f2fd', borderColor: '#1565c0', transform: 'scale(1.02)', transition: 'all 0.2s' },
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-            onClick={() => handleHouseClick(4)}
-          >
-            <Typography variant="caption" sx={{ display: 'none', mb: 1, color: '#778089', fontSize: '0.7rem' }}>
-              5
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center', flex: 1, alignItems: 'center' }}>
-              {(localHoroscope.grahas[4] || []).length > 0 ? (
-                (localHoroscope.grahas[4] || []).map((graha) => (
-                  <Chip key={graha} label={getGrahaAbbrev(graha)} size="small" color="primary" sx={{ fontSize: '0.7rem', height: 24, '& .MuiChip-label': { padding: '0 6px' } }} />
-                ))
-              ) : (
-                <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', fontStyle: 'italic' }}>
-                  கிளிக் செய்யவும்
-                </Typography>
-              )}
-            </Box>
-          </Paper>
+            {/* Row 3: 10, (center), 5 */}
+            {renderHouse(9)}
+            {renderHouse(4)}
 
-          {/* Row 4: Houses 9, 8, 7, 6 */}
-          <Paper
-            sx={{
-              p: 1.5,
-              minHeight: 120,
-              cursor: 'pointer',
-              border: '2px solid',
-              borderColor: '#778089',
-              borderRadius: 1,
-              backgroundColor: '#ffffff',
-              '&:hover': { backgroundColor: '#e3f2fd', borderColor: '#1565c0', transform: 'scale(1.02)', transition: 'all 0.2s' },
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-            onClick={() => handleHouseClick(8)}
-          >
-            <Typography variant="caption" sx={{ display: 'none', mb: 1, color: '#778089', fontSize: '0.7rem' }}>
-              9
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center', flex: 1, alignItems: 'center' }}>
-              {(localHoroscope.grahas[8] || []).length > 0 ? (
-                (localHoroscope.grahas[8] || []).map((graha) => (
-                  <Chip key={graha} label={getGrahaAbbrev(graha)} size="small" color="primary" sx={{ fontSize: '0.7rem', height: 24, '& .MuiChip-label': { padding: '0 6px' } }} />
-                ))
-              ) : (
-                <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', fontStyle: 'italic' }}>
-                  கிளிக் செய்யவும்
-                </Typography>
-              )}
-            </Box>
-          </Paper>
-          <Paper
-            sx={{
-              p: 1.5,
-              minHeight: 120,
-              cursor: 'pointer',
-              border: '2px solid',
-              borderColor: '#778089',
-              borderRadius: 1,
-              backgroundColor: '#ffffff',
-              '&:hover': { backgroundColor: '#e3f2fd', borderColor: '#1565c0', transform: 'scale(1.02)', transition: 'all 0.2s' },
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-            onClick={() => handleHouseClick(7)}
-          >
-            <Typography variant="caption" sx={{ display: 'none', mb: 1, color: '#778089', fontSize: '0.7rem' }}>
-              8
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center', flex: 1, alignItems: 'center' }}>
-              {(localHoroscope.grahas[7] || []).length > 0 ? (
-                (localHoroscope.grahas[7] || []).map((graha) => (
-                  <Chip key={graha} label={getGrahaAbbrev(graha)} size="small" color="primary" sx={{ fontSize: '0.7rem', height: 24, '& .MuiChip-label': { padding: '0 6px' } }} />
-                ))
-              ) : (
-                <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', fontStyle: 'italic' }}>
-                  கிளிக் செய்யவும்
-                </Typography>
-              )}
-            </Box>
-          </Paper>
-          <Paper
-            sx={{
-              p: 1.5,
-              minHeight: 120,
-              cursor: 'pointer',
-              border: '2px solid',
-              borderColor: '#778089',
-              borderRadius: 1,
-              backgroundColor: '#ffffff',
-              '&:hover': { backgroundColor: '#e3f2fd', borderColor: '#1565c0', transform: 'scale(1.02)', transition: 'all 0.2s' },
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-            onClick={() => handleHouseClick(6)}
-          >
-            <Typography variant="caption" sx={{ display: 'none', mb: 1, color: '#778089', fontSize: '0.7rem' }}>
-              7
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center', flex: 1, alignItems: 'center' }}>
-              {(localHoroscope.grahas[6] || []).length > 0 ? (
-                (localHoroscope.grahas[6] || []).map((graha) => (
-                  <Chip key={graha} label={getGrahaAbbrev(graha)} size="small" color="primary" sx={{ fontSize: '0.7rem', height: 24, '& .MuiChip-label': { padding: '0 6px' } }} />
-                ))
-              ) : (
-                <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', fontStyle: 'italic' }}>
-                  கிளிக் செய்யவும்
-                </Typography>
-              )}
-            </Box>
-          </Paper>
-          <Paper
-            sx={{
-              p: 1.5,
-              minHeight: 120,
-              cursor: 'pointer',
-              border: '2px solid',
-              borderColor: '#778089',
-              borderRadius: 1,
-              backgroundColor: '#ffffff',
-              '&:hover': { backgroundColor: '#e3f2fd', borderColor: '#1565c0', transform: 'scale(1.02)', transition: 'all 0.2s' },
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-            onClick={() => handleHouseClick(5)}
-          >
-            <Typography variant="caption" sx={{ display: 'none', mb: 1, color: '#778089', fontSize: '0.7rem' }}>
-              6
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center', flex: 1, alignItems: 'center' }}>
-              {(localHoroscope.grahas[5] || []).length > 0 ? (
-                (localHoroscope.grahas[5] || []).map((graha) => (
-                  <Chip key={graha} label={getGrahaAbbrev(graha)} size="small" color="primary" sx={{ fontSize: '0.7rem', height: 24, '& .MuiChip-label': { padding: '0 6px' } }} />
-                ))
-              ) : (
-                <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'text.secondary', fontStyle: 'italic' }}>
-                  கிளிக் செய்யவும்
-                </Typography>
-              )}
-            </Box>
-          </Paper>
-        </Box>
-      </Box>
+            {/* Row 4: 9, 8, 7, 6 */}
+            {renderHouse(8)}
+            {renderHouse(7)}
+            {renderHouse(6)}
+            {renderHouse(5)}
+          </Box>
+        </Grid>
+      </Grid>
 
-      <Dialog open={grahaDialog.open} onClose={() => setGrahaDialog({ open: false, houseIndex: null })} maxWidth="sm" fullWidth>
+      <Dialog
+        open={grahaDialog.open}
+        onClose={() => setGrahaDialog({ open: false, houseIndex: null })}
+        maxWidth="sm"
+        fullWidth
+      >
         <DialogTitle>
-          கிரகங்களைத் தேர்ந்தெடுக்கவும்
+          கட்டம் {grahaDialog.houseIndex !== null ? grahaDialog.houseIndex + 1 : ''} — கிரகங்களைத் தேர்ந்தெடுக்கவும்
         </DialogTitle>
         <DialogContent>
-          <Grid container spacing={1} sx={{ mt: 1 }}>
-            {GRAHAS.map((graha) => (
-              <Grid item xs={6} sm={4} key={graha.name}>
-                <Chip
-                  label={graha.name}
-                  onClick={() => handleGrahaToggle(graha.name)}
-                  color={selectedGrahas.includes(graha.name) ? 'primary' : 'default'}
-                  sx={{ width: '100%', cursor: 'pointer' }}
-                />
-              </Grid>
-            ))}
+          <Grid container spacing={1} sx={{ mt: 0.5 }}>
+            {GRAHAS.map((graha) => {
+              const selected = selectedGrahas.includes(graha.name);
+              return (
+                <Grid item xs={6} sm={4} key={graha.name}>
+                  <Chip
+                    label={`${graha.name} (${graha.abbrev})`}
+                    onClick={() => handleGrahaToggle(graha.name)}
+                    sx={{
+                      width: '100%',
+                      cursor: 'pointer',
+                      backgroundColor: selected ? NAVY_TEAL.primary : NAVY_TEAL.surfaceAlt,
+                      color: selected ? '#FFFFFF' : NAVY_TEAL.ink,
+                      '&:hover': {
+                        backgroundColor: selected ? NAVY_TEAL.primaryHover : '#DCE3EC',
+                      },
+                    }}
+                  />
+                </Grid>
+              );
+            })}
           </Grid>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setGrahaDialog({ open: false, houseIndex: null })}>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button variant="outlined" onClick={() => setGrahaDialog({ open: false, houseIndex: null })}>
             ரத்துசெய்
           </Button>
           <Button onClick={handleGrahaSave} variant="contained">

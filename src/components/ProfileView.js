@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Container,
+  Avatar,
   Paper,
   Grid,
   Typography,
@@ -24,9 +24,10 @@ import {
 } from '@mui/icons-material';
 import HoroscopeDisplay from './HoroscopeDisplay';
 import ProfileStatusDialog from './ProfileStatusDialog';
+import { NAVY_TEAL } from '../theme';
 import { formatDateForDisplay, calculateAge } from '../utils/dateUtils';
 
-const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'main' }) => {
+const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'main', onDataChanged }) => {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -474,6 +475,7 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
     try {
       const result = await window.electronAPI.deleteProfile(profileId);
       if (result.success) {
+        if (onDataChanged) onDataChanged();
         onShowSnackbar('சுயவிவரம் நீக்கப்பட்டது', 'success');
         onNavigate(previousPage === 'search' ? 'search' : 'main');
       } else {
@@ -494,6 +496,7 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
         result = await window.electronAPI.activateProfile(profileId);
       }
       if (result.success) {
+        if (onDataChanged) onDataChanged();
         onShowSnackbar(
           profile.IsActive === 1 || profile.IsActive === true
             ? 'சுயவிவரம் செயல்நீக்கப்பட்டது'
@@ -509,49 +512,55 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
     }
   };
 
+  const backLabel =
+    previousPage === 'search'
+      ? 'தேடலுக்கு திரும்பு'
+      : previousPage === 'main'
+      ? 'முகப்பிற்கு திரும்பு'
+      : 'பின்';
+
   if (loading) {
     return (
-      <Container maxWidth="lg">
-        <Paper sx={{ p: 3, mt: 2 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography className="tamil-text">Loading...</Typography>
-            <Button
-              startIcon={<ArrowBack />}
-              onClick={() => onNavigate(previousPage || 'main')}
-              className="tamil-text"
-              variant="outlined"
-            >
-              பின்
-            </Button>
-          </Box>
-        </Paper>
-      </Container>
+      <Paper sx={{ p: 3 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Typography className="tamil-text">Loading...</Typography>
+          <Button
+            startIcon={<ArrowBack />}
+            onClick={() => onNavigate(previousPage || 'main')}
+            className="tamil-text"
+            variant="outlined"
+          >
+            {backLabel}
+          </Button>
+        </Box>
+      </Paper>
     );
   }
 
   if (!profile) {
     return (
-      <Container maxWidth="lg">
-        <Paper sx={{ p: 3, mt: 2 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography className="tamil-text" color="error">
-              {loadError || 'சுயவிவரத்தை ஏற்ற முடியவில்லை'}
-            </Typography>
-            <Button
-              startIcon={<ArrowBack />}
-              onClick={() => onNavigate(previousPage || 'main')}
-              className="tamil-text"
-              variant="outlined"
-            >
-              பின்
-            </Button>
-          </Box>
-        </Paper>
-      </Container>
+      <Paper sx={{ p: 3 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Typography className="tamil-text" color="error">
+            {loadError || 'சுயவிவரத்தை ஏற்ற முடியவில்லை'}
+          </Typography>
+          <Button
+            startIcon={<ArrowBack />}
+            onClick={() => onNavigate(previousPage || 'main')}
+            className="tamil-text"
+            variant="outlined"
+          >
+            {backLabel}
+          </Button>
+        </Box>
+      </Paper>
     );
   }
 
   const age = calculateAge(profile.DateOfBirth);
+  const isActive = profile.IsActive === 1 || profile.IsActive === true;
+  const isMale = profile.Gender === 'ஆண்' || profile.Gender === 'Male' || profile.Gender === 'male';
+  const married = profile.MarriedThroughService === 1 || profile.MarriedThroughService === true;
 
   // Parse photos for display
   let photos = [];
@@ -566,44 +575,83 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
   }
 
   return (
-    <Container maxWidth="lg">
-      <Paper sx={{ p: 3, mt: 2 }}>
-        {/* Header */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}>
-          <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-              <Typography variant="h4" className="tamil-heading">
-                {profile.Name}
-              </Typography>
-              <Box
-                sx={{
-                  width: 12,
-                  height: 12,
-                  borderRadius: '50%',
-                  backgroundColor: profile.IsActive === 1 || profile.IsActive === true ? 'success.main' : 'grey.500',
-                  ml: 1,
-                }}
-              />
-            </Box>
-            <Typography variant="body2" color="textSecondary">
-              Profile ID: {profile.ProfileID}
-            </Typography>
-          </Box>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      {/* Top Breadcrumb & Action Bar */}
+      <Paper
+        sx={{
+          px: 2.5,
+          py: 1.75,
+          display: 'flex',
+          flexDirection: { xs: 'column', lg: 'row' },
+          justifyContent: 'space-between',
+          alignItems: { xs: 'stretch', lg: 'center' },
+          gap: 1.5,
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap', minWidth: 0 }}>
           <Button
+            size="small"
             startIcon={<ArrowBack />}
             onClick={() => onNavigate(previousPage || 'main')}
-            className="tamil-text"
             variant="outlined"
+            data-testid="profile-back-btn"
           >
-            பின்
+            {backLabel}
           </Button>
+          <Typography variant="body2" sx={{ color: NAVY_TEAL.muted }}>›</Typography>
+          <Typography variant="caption" sx={{ fontFamily: 'monospace', fontWeight: 700, color: NAVY_TEAL.primary }}>
+            {profile.ProfileID}
+          </Typography>
+          <Typography variant="body2" sx={{ color: NAVY_TEAL.muted }}>›</Typography>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700, color: NAVY_TEAL.ink }}>
+            {profile.Name}
+          </Typography>
         </Box>
 
-        <Grid container spacing={3}>
-          {/* Left Column - Profile Photo & Basic Info */}
-          <Grid item xs={12} md={4}>
-            <Paper sx={{ p: 2, mb: 2 }}>
-              {/* Profile Photo */}
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <Button
+            size="small"
+            variant="contained"
+            startIcon={<Edit />}
+            onClick={() => onNavigate('edit', profile)}
+            data-testid="profile-edit-btn"
+          >
+            திருத்து
+          </Button>
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={<Print />}
+            onClick={handlePrint}
+          >
+            அச்சிடு
+          </Button>
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={isActive ? <PowerOff /> : <PowerSettingsNew />}
+            onClick={() => setStatusDialog(true)}
+            color={isActive ? 'warning' : 'success'}
+          >
+            {isActive ? 'செயல்நீக்கு' : 'செயல்படுத்து'}
+          </Button>
+          <Button
+            size="small"
+            variant="outlined"
+            color="error"
+            startIcon={<Delete />}
+            onClick={() => setDeleteDialog(true)}
+          >
+            நீக்கு
+          </Button>
+        </Box>
+      </Paper>
+
+      <Grid container spacing={2.5}>
+        {/* Left Column - Profile Summary Card */}
+        <Grid item xs={12} md={4}>
+          <Paper sx={{ p: 2.5, height: '100%' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', pb: 2.5, mb: 2.5, borderBottom: `1px solid ${NAVY_TEAL.border}` }}>
               {photos.length > 0 ? (
                 <Box
                   component="img"
@@ -611,152 +659,157 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
                   alt={profile.Name}
                   sx={{
                     width: '100%',
-                    maxWidth: 300,
-                    height: 'auto',
-                    borderRadius: 2,
+                    maxWidth: 260,
+                    height: 240,
+                    objectFit: 'cover',
+                    borderRadius: 2.5,
                     mb: 2,
                     cursor: 'pointer',
+                    border: `1px solid ${NAVY_TEAL.border}`,
                   }}
                   onClick={() => setImageDialog({ open: true, image: photos[0].data })}
                 />
               ) : (
-                <Box
+                <Avatar
                   sx={{
-                    width: '100%',
-                    maxWidth: 300,
-                    height: 300,
-                    bgcolor: 'grey.200',
-                    borderRadius: 2,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
+                    width: 112,
+                    height: 112,
+                    fontSize: '2rem',
+                    fontWeight: 700,
                     mb: 2,
+                    backgroundColor: isMale ? NAVY_TEAL.maleBg : NAVY_TEAL.femaleBg,
+                    color: isMale ? NAVY_TEAL.maleFg : NAVY_TEAL.femaleFg,
                   }}
                 >
-                  <Typography variant="body2" color="textSecondary">
-                    புகைப்படம் இல்லை
-                  </Typography>
+                  {(profile.Name || 'சு').slice(0, 2)}
+                </Avatar>
+              )}
+              <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.75 }}>
+                {profile.Name}
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+                <Chip
+                  size="small"
+                  label={profile.ProfileID}
+                  sx={{
+                    fontFamily: 'monospace',
+                    backgroundColor: NAVY_TEAL.primarySoft,
+                    color: NAVY_TEAL.primary,
+                    fontWeight: 700,
+                  }}
+                />
+                <Chip
+                  size="small"
+                  label={isActive ? 'செயலில்' : married ? 'திருமணம் ஆனது' : 'செயல்நீக்கம்'}
+                  sx={{
+                    backgroundColor: isActive ? NAVY_TEAL.successSoft : NAVY_TEAL.warningSoft,
+                    color: isActive ? NAVY_TEAL.success : NAVY_TEAL.warning,
+                  }}
+                />
+              </Box>
+            </Box>
+
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5, color: NAVY_TEAL.ink }}>
+              அடிப்படை தகவல்கள்
+            </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+              {[
+                ['வயது', `${age} ஆண்டுகள்`],
+                ['பிறந்த தேதி', formatDateForDisplay(profile.DateOfBirth)],
+                ['பாலினம்', profile.Gender],
+                ['தோல் நிறம்', profile.SkinComplexion || null],
+                ['உயரம்', profile.Height && profile.Height !== '0' && Number(profile.Height) !== 0 ? `${profile.Height} செ.மீ` : null],
+                ['தொடர்பு எண்', profile.ContactNumber || null],
+              ]
+                .filter(([, val]) => Boolean(val))
+                .map(([label, value]) => (
+                  <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5 }}>
+                    <Typography variant="body2" sx={{ color: NAVY_TEAL.muted }}>{label}</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: NAVY_TEAL.ink, textAlign: 'right' }}>{value}</Typography>
+                  </Box>
+                ))}
+              {((profile.Widower === true || profile.Widower === 1) ||
+                (profile.Divorcee === true || profile.Divorcee === 1)) && (
+                <Box sx={{ pt: 0.5, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                  {(profile.Widower === true || profile.Widower === 1) && (
+                    <Chip label="விதவை/விதவர்" size="small" color="primary" />
+                  )}
+                  {(profile.Divorcee === true || profile.Divorcee === 1) && (
+                    <Chip label="விவாகரத்து பெற்றவர்" size="small" color="primary" />
+                  )}
                 </Box>
               )}
+            </Box>
+          </Paper>
+        </Grid>
 
-              {/* Basic Info Card */}
-              <Typography variant="h6" className="tamil-text" gutterBottom sx={{ fontWeight: 'bold' }}>
-                அடிப்படை தகவல்கள்
-              </Typography>
-              <Divider sx={{ mb: 2 }} />
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                <Box>
-                  <Typography variant="caption" color="textSecondary" display="block">வயது</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 'medium' }}>{age} ஆண்டுகள்</Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" color="textSecondary" display="block">பிறந்த தேதி</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 'medium' }}>{formatDateForDisplay(profile.DateOfBirth)}</Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" color="textSecondary" display="block">பாலினம்</Typography>
-                  <Chip label={profile.Gender} color="primary" size="small" sx={{ mt: 0.5 }} />
-                </Box>
-                {profile.SkinComplexion && (
-                  <Box>
-                    <Typography variant="caption" color="textSecondary" display="block">தோல் நிறம்</Typography>
-                    <Typography variant="body1" sx={{ fontWeight: 'medium' }}>{profile.SkinComplexion}</Typography>
-                  </Box>
-                )}
-                {profile.Height && profile.Height !== '0' && Number(profile.Height) !== 0 && (
-                  <Box>
-                    <Typography variant="caption" color="textSecondary" display="block">உயரம்</Typography>
-                    <Typography variant="body1" sx={{ fontWeight: 'medium' }}>{profile.Height} செ.மீ</Typography>
-                  </Box>
-                )}
-                {((profile.Widower === true || profile.Widower === 1) ||
-                  (profile.Divorcee === true || profile.Divorcee === 1)) && (
-                    <Box>
-                      <Typography variant="caption" color="textSecondary" display="block">நிலை</Typography>
-                      <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
-                        {profile.Widower === true || profile.Widower === 1 ? (
-                          <Chip label="விதவை/விதவர்" size="small" color="primary" />
-                        ) : null}
-                        {profile.Divorcee === true || profile.Divorcee === 1 ? (
-                          <Chip label="விவாகரத்து பெற்றவர்" size="small" color="primary" />
-                        ) : null}
-                      </Box>
-                    </Box>
-                  )}
-              </Box>
-            </Paper>
-          </Grid>
-
-          {/* Right Column - Main Content */}
-          <Grid item xs={12} md={8}>
+        {/* Right Column - Details & Horoscope */}
+        <Grid item xs={12} md={8}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
             {/* Family Information */}
-            <Paper sx={{ p: 2, mb: 2 }}>
-              <Typography variant="h6" className="tamil-text" gutterBottom sx={{ fontWeight: 'bold' }}>
+            <Paper sx={{ p: 2.5 }}>
+              <Typography variant="h6" sx={{ mb: 1.5 }}>
                 குடும்ப தகவல்கள்
               </Typography>
               <Divider sx={{ mb: 2 }} />
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
-                  <Typography variant="caption" color="textSecondary" display="block">தந்தை பெயர்</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 'medium' }}>{profile.FatherName}</Typography>
+                  <Typography variant="caption" sx={{ color: NAVY_TEAL.muted }} display="block">தந்தை பெயர்</Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 600 }}>{profile.FatherName || '-'}</Typography>
                 </Grid>
                 {profile.MotherName && (
                   <Grid item xs={12} sm={6}>
-                    <Typography variant="caption" color="textSecondary" display="block">தாய் பெயர்</Typography>
-                    <Typography variant="body1" sx={{ fontWeight: 'medium' }}>{profile.MotherName}</Typography>
+                    <Typography variant="caption" sx={{ color: NAVY_TEAL.muted }} display="block">தாய் பெயர்</Typography>
+                    <Typography variant="body1" sx={{ fontWeight: 600 }}>{profile.MotherName}</Typography>
                   </Grid>
                 )}
-                {profile.ContactNumber && (
-                  <Grid item xs={12} sm={6}>
-                    <Typography variant="caption" color="textSecondary" display="block">தொடர்பு எண்</Typography>
-                    <Typography variant="body1" sx={{ fontWeight: 'medium' }}>{profile.ContactNumber}</Typography>
+                {profile.Address && (
+                  <Grid item xs={12}>
+                    <Typography variant="caption" sx={{ color: NAVY_TEAL.muted }} display="block">முகவரி</Typography>
+                    <Typography variant="body1" sx={{ fontWeight: 600 }}>{profile.Address}</Typography>
                   </Grid>
                 )}
               </Grid>
             </Paper>
 
             {/* Education & Career */}
-            {(profile.Education || profile.Occupation || profile.Salary || profile.Address || profile.EducationDetails || profile.OccupationDetails) && (
-              <Paper sx={{ p: 2, mb: 2 }}>
-                <Typography variant="h6" className="tamil-text" gutterBottom sx={{ fontWeight: 'bold' }}>
+            {(profile.Education || profile.Occupation || profile.Salary || profile.EducationDetails || profile.OccupationDetails) && (
+              <Paper sx={{ p: 2.5 }}>
+                <Typography variant="h6" sx={{ mb: 1.5 }}>
                   கல்வி மற்றும் தொழில்
                 </Typography>
                 <Divider sx={{ mb: 2 }} />
                 <Grid container spacing={2}>
                   {profile.Education && (
                     <Grid item xs={12} sm={6}>
-                      <Typography variant="caption" color="textSecondary" display="block">கல்வி</Typography>
-                      <Typography variant="body1" sx={{ fontWeight: 'medium' }}>{profile.Education}</Typography>
+                      <Typography variant="caption" sx={{ color: NAVY_TEAL.muted }} display="block">கல்வி</Typography>
+                      <Typography variant="body1" sx={{ fontWeight: 600 }}>{profile.Education}</Typography>
                     </Grid>
                   )}
                   {profile.EducationDetails && (
                     <Grid item xs={12} sm={6}>
-                      <Typography variant="caption" color="textSecondary" display="block">கல்வி விவரங்கள்</Typography>
-                      <Typography variant="body1" sx={{ fontWeight: 'medium' }}>{profile.EducationDetails}</Typography>
+                      <Typography variant="caption" sx={{ color: NAVY_TEAL.muted }} display="block">கல்வி விவரங்கள்</Typography>
+                      <Typography variant="body1" sx={{ fontWeight: 600 }}>{profile.EducationDetails}</Typography>
                     </Grid>
                   )}
                   {profile.Occupation && (
                     <Grid item xs={12} sm={6}>
-                      <Typography variant="caption" color="textSecondary" display="block">தொழில்</Typography>
-                      <Typography variant="body1" sx={{ fontWeight: 'medium' }}>{profile.Occupation}</Typography>
+                      <Typography variant="caption" sx={{ color: NAVY_TEAL.muted }} display="block">தொழில்</Typography>
+                      <Typography variant="body1" sx={{ fontWeight: 600 }}>{profile.Occupation}</Typography>
                     </Grid>
                   )}
                   {profile.OccupationDetails && (
                     <Grid item xs={12} sm={6}>
-                      <Typography variant="caption" color="textSecondary" display="block">தொழில் விவரங்கள்</Typography>
-                      <Typography variant="body1" sx={{ fontWeight: 'medium' }}>{profile.OccupationDetails}</Typography>
+                      <Typography variant="caption" sx={{ color: NAVY_TEAL.muted }} display="block">தொழில் விவரங்கள்</Typography>
+                      <Typography variant="body1" sx={{ fontWeight: 600 }}>{profile.OccupationDetails}</Typography>
                     </Grid>
                   )}
                   {profile.Salary && (
                     <Grid item xs={12} sm={6}>
-                      <Typography variant="caption" color="textSecondary" display="block">மாத சம்பளம்</Typography>
-                      <Typography variant="body1" sx={{ fontWeight: 'medium' }}>₹{profile.Salary}</Typography>
-                    </Grid>
-                  )}
-                  {profile.Address && (
-                    <Grid item xs={12}>
-                      <Typography variant="caption" color="textSecondary" display="block">முகவரி</Typography>
-                      <Typography variant="body1" sx={{ fontWeight: 'medium' }}>{profile.Address}</Typography>
+                      <Typography variant="caption" sx={{ color: NAVY_TEAL.muted }} display="block">மாத சம்பளம்</Typography>
+                      <Typography variant="body1" sx={{ fontWeight: 700, color: NAVY_TEAL.primary }}>
+                        ₹{Number(profile.Salary).toLocaleString('en-IN')}
+                      </Typography>
                     </Grid>
                   )}
                 </Grid>
@@ -765,8 +818,8 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
 
             {/* Photos */}
             {photos.length > 0 && (
-              <Paper sx={{ p: 2, mb: 2 }}>
-                <Typography variant="h6" className="tamil-text" gutterBottom sx={{ fontWeight: 'bold' }}>
+              <Paper sx={{ p: 2.5 }}>
+                <Typography variant="h6" sx={{ mb: 1.5 }}>
                   புகைப்படங்கள் ({photos.length})
                 </Typography>
                 <Divider sx={{ mb: 2 }} />
@@ -782,12 +835,10 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
                           height: 150,
                           objectFit: 'cover',
                           cursor: 'pointer',
-                          borderRadius: 1,
-                          '&:hover': {
-                            opacity: 0.8,
-                            transform: 'scale(1.02)',
-                            transition: 'all 0.2s',
-                          },
+                          borderRadius: 2,
+                          border: `1px solid ${NAVY_TEAL.border}`,
+                          transition: 'opacity 0.15s ease',
+                          '&:hover': { opacity: 0.85 },
                         }}
                         onClick={() => setImageDialog({ open: true, image: photo.data })}
                       />
@@ -799,57 +850,33 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
 
             {/* Horoscope */}
             {profile.Horoscope && Object.keys(profile.Horoscope).length > 0 && (
-              <Paper sx={{ p: 2, mb: 2 }}>
-                <Typography variant="h6" className="tamil-text" gutterBottom sx={{ fontWeight: 'bold' }}>
-                  ஜாதகம்
-                </Typography>
+              <Paper sx={{ p: 2.5 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
+                  <Typography variant="h6">ஜாதகம்</Typography>
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                    {profile.Horoscope.rasi && (
+                      <Chip
+                        size="small"
+                        label={`ராசி: ${profile.Horoscope.rasi}`}
+                        sx={{ backgroundColor: NAVY_TEAL.accentSoft, color: NAVY_TEAL.ink }}
+                      />
+                    )}
+                    {profile.Horoscope.natchathiram && (
+                      <Chip
+                        size="small"
+                        label={`நட்சத்திரம்: ${profile.Horoscope.natchathiram}`}
+                        sx={{ backgroundColor: NAVY_TEAL.primarySoft, color: NAVY_TEAL.primary }}
+                      />
+                    )}
+                  </Box>
+                </Box>
                 <Divider sx={{ mb: 2 }} />
                 <HoroscopeDisplay horoscope={profile.Horoscope} />
               </Paper>
             )}
-
-            {/* Action Buttons */}
-            <Paper sx={{ p: 2 }}>
-              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                <Button
-                  variant="contained"
-                  startIcon={<Edit />}
-                  onClick={() => onNavigate('edit', profile)}
-                  className="tamil-text"
-                >
-                  சுயவிவரத்தை திருத்தவும்
-                </Button>
-                <Button
-                  variant="outlined"
-                  startIcon={<Print />}
-                  onClick={handlePrint}
-                  className="tamil-text"
-                >
-                  அச்சிடு
-                </Button>
-                <Button
-                  variant="outlined"
-                  startIcon={profile.IsActive === 1 || profile.IsActive === true ? <PowerOff /> : <PowerSettingsNew />}
-                  onClick={() => setStatusDialog(true)}
-                  className="tamil-text"
-                  color={profile.IsActive === 1 || profile.IsActive === true ? 'warning' : 'success'}
-                >
-                  {profile.IsActive === 1 || profile.IsActive === true ? 'செயல்நீக்கு' : 'செயல்படுத்து'}
-                </Button>
-                <Button
-                  variant="outlined"
-                  color="error"
-                  startIcon={<Delete />}
-                  onClick={() => setDeleteDialog(true)}
-                  className="tamil-text"
-                >
-                  சுயவிவரத்தை நீக்கு
-                </Button>
-              </Box>
-            </Paper>
-          </Grid>
+          </Box>
         </Grid>
-      </Paper>
+      </Grid>
 
       {/* Image Dialog */}
       <Dialog
@@ -890,10 +917,10 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeleteDialog(false)} className="tamil-text">
+          <Button onClick={() => setDeleteDialog(false)} variant="outlined">
             ரத்துசெய்
           </Button>
-          <Button onClick={handleDelete} variant="contained" color="error" className="tamil-text">
+          <Button onClick={handleDelete} variant="contained" color="error">
             நீக்கு
           </Button>
         </DialogActions>
@@ -904,10 +931,10 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
         open={statusDialog}
         onClose={() => setStatusDialog(false)}
         onConfirm={handleStatusChange}
-        isActive={profile.IsActive === 1 || profile.IsActive === true}
+        isActive={isActive}
         existingReason={profile.DeactivationReason || ''}
       />
-    </Container>
+    </Box>
   );
 };
 

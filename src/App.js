@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ThemeProvider, createTheme, CssBaseline } from '@mui/material';
-import { Snackbar, Alert } from '@mui/material';
+import React, { useState, useEffect, useCallback } from 'react';
+import { ThemeProvider, CssBaseline, Snackbar, Alert } from '@mui/material';
 import './App.css';
+import appTheme from './theme';
 import { initializePramukhIME } from './utils/tamilTransliteration';
 import logger from './utils/logger';
+import AppLayout from './components/AppLayout';
 import MainMenu from './components/MainMenu';
 import NewRecordForm from './components/NewRecordForm';
 import EditProfile from './components/EditProfile';
@@ -13,24 +14,8 @@ import YearlyReport from './components/YearlyReport';
 import BackupRestore from './components/BackupRestore';
 import AddressPrint from './components/AddressPrint';
 
-const theme = createTheme({
-  typography: {
-    fontFamily: '"Noto Sans Tamil", sans-serif',
-  },
-  palette: {
-    primary: {
-      main: '#1976d2',
-    },
-    secondary: {
-      main: '#dc004e',
-    },
-    background: {
-      default: '#f5f5f5',
-    },
-  },
-});
-
 const INITIAL_SEARCH_CRITERIA = {
+  query: '',
   profileId: '',
   name: '',
   gender: '',
@@ -38,6 +23,8 @@ const INITIAL_SEARCH_CRITERIA = {
   maxAge: '',
   minSalary: '',
   maxSalary: '',
+  natchathiram: '',
+  education: '',
   isActive: undefined,
 };
 
@@ -46,32 +33,49 @@ function App() {
   const [profileReturnPage, setProfileReturnPage] = useState('main');
   const [searchCriteria, setSearchCriteria] = useState(INITIAL_SEARCH_CRITERIA);
   const [selectedProfile, setSelectedProfile] = useState(null);
+  const [profileCount, setProfileCount] = useState(0);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
+  const loadProfileCount = useCallback(async () => {
+    try {
+      if (window.electronAPI && typeof window.electronAPI.getProfiles === 'function') {
+        const result = await window.electronAPI.getProfiles();
+        if (result && result.success && Array.isArray(result.data)) {
+          setProfileCount(result.data.length);
+        }
+      }
+    } catch (error) {
+      logger.warn('Failed to load profile count:', error);
+    }
+  }, []);
+
   useEffect(() => {
-    // PramukhIME is now loaded directly in index.html, so just wait for it to be available and initialize
+    loadProfileCount();
+  }, [loadProfileCount]);
+
+  useEffect(() => {
     let retryCount = 0;
-    const maxRetries = 50; // Maximum 5 seconds of retries (50 * 100ms)
+    const maxRetries = 50;
 
     const initPramukhIME = () => {
-      if (typeof window !== 'undefined' &&
+      if (
+        typeof window !== 'undefined' &&
         window.pramukhIME &&
         typeof window.pramukhIME.setLanguage === 'function' &&
-        (window.pramukhIMEReady === true || window.pramukhIMEReady === undefined)) {
+        (window.pramukhIMEReady === true || window.pramukhIMEReady === undefined)
+      ) {
         logger.info('PramukhIME found and ready, initializing...');
         setTimeout(() => {
           initializePramukhIME();
         }, 100);
       } else if (retryCount < maxRetries) {
         retryCount++;
-        // Retry after a short delay if not available yet
         setTimeout(initPramukhIME, 100);
       } else {
         logger.warn('PramukhIME not available after max retries. It may not be loaded properly.');
       }
     };
 
-    // Start initialization after component mounts with a small delay to ensure scripts are loaded
     setTimeout(initPramukhIME, 200);
   }, []);
 
@@ -80,12 +84,12 @@ function App() {
   };
 
   const handleCloseSnackbar = () => {
-    setSnackbar({ ...snackbar, open: false });
+    setSnackbar((prev) => ({ ...prev, open: false }));
   };
 
-  const navigate = (page, profile = null) => {
-    if (page === 'view') {
-      // Preserve the caller (e.g. 'search') across view <-> edit transitions
+  const navigate = (page, profile = null, options = null) => {
+    if (page === 'view' || page === 'edit') {
+      // Preserve the caller (e.g. 'search' or 'main') across view <-> edit transitions
       if (currentPage !== 'view' && currentPage !== 'edit') {
         setProfileReturnPage(currentPage);
       }
@@ -93,6 +97,14 @@ function App() {
       setProfileReturnPage('main');
       setSearchCriteria(INITIAL_SEARCH_CRITERIA);
     }
+
+    if (page === 'search' && options && options.searchQuery !== undefined) {
+      setSearchCriteria({
+        ...INITIAL_SEARCH_CRITERIA,
+        query: options.searchQuery,
+      });
+    }
+
     setCurrentPage(page);
     setSelectedProfile(profile);
   };
@@ -100,12 +112,13 @@ function App() {
   const renderPage = () => {
     switch (currentPage) {
       case 'main':
-        return <MainMenu onNavigate={navigate} />;
+        return <MainMenu onNavigate={navigate} onDataChanged={loadProfileCount} />;
       case 'new':
         return (
           <NewRecordForm
             onNavigate={navigate}
             onShowSnackbar={handleShowSnackbar}
+            onDataChanged={loadProfileCount}
           />
         );
       case 'edit':
@@ -114,6 +127,8 @@ function App() {
             profile={selectedProfile}
             onNavigate={navigate}
             onShowSnackbar={handleShowSnackbar}
+            onDataChanged={loadProfileCount}
+            returnPage={profileReturnPage}
           />
         );
       case 'view':
@@ -123,6 +138,7 @@ function App() {
             onNavigate={navigate}
             onShowSnackbar={handleShowSnackbar}
             previousPage={profileReturnPage}
+            onDataChanged={loadProfileCount}
           />
         );
       case 'search':
@@ -131,6 +147,7 @@ function App() {
             onNavigate={navigate}
             criteria={searchCriteria}
             onCriteriaChange={setSearchCriteria}
+            onDataChanged={loadProfileCount}
           />
         );
       case 'report':
@@ -140,26 +157,34 @@ function App() {
           <BackupRestore
             onShowSnackbar={handleShowSnackbar}
             onNavigate={navigate}
+            profileCount={profileCount}
           />
         );
       case 'address':
         return <AddressPrint onNavigate={navigate} />;
       default:
-        return <MainMenu onNavigate={navigate} />;
+        return <MainMenu onNavigate={navigate} onDataChanged={loadProfileCount} />;
     }
   };
 
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeProvider theme={appTheme}>
       <CssBaseline />
       <div className="app-container">
-        {renderPage()}
+        <AppLayout
+          currentPage={currentPage}
+          profileReturnPage={profileReturnPage}
+          profileCount={profileCount}
+          onNavigate={navigate}
+        >
+          {renderPage()}
+        </AppLayout>
       </div>
       <Snackbar
         open={snackbar.open}
-        autoHideDuration={6000}
+        autoHideDuration={5000}
         onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
       >
         <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} sx={{ width: '100%' }}>
           {snackbar.message}
@@ -170,4 +195,3 @@ function App() {
 }
 
 export default App;
-

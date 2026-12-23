@@ -308,7 +308,7 @@ ipcMain.handle('activate-profile', async (event, profileId) => {
 // Backup/Restore
 ipcMain.handle('export-data', async () => {
   try {
-    const data = await exportService.exportData();
+    const data = await exportService.createBackup();
     return { success: true, data, error: null };
   } catch (error) {
     log.error('Error exporting data:', error);
@@ -318,7 +318,7 @@ ipcMain.handle('export-data', async () => {
 
 ipcMain.handle('import-data', async (event, backupPath) => {
   try {
-    const data = await exportService.importData(backupPath);
+    const data = await exportService.restoreBackup(backupPath);
     return { success: true, data, error: null };
   } catch (error) {
     log.error('Error importing data:', error);
@@ -358,7 +358,7 @@ ipcMain.handle('select-backup-file', async () => {
     if (!result.canceled) {
       return { success: true, data: result.filePaths[0], error: null };
     }
-    return { success: true, data: null, error: null };
+    return { success: true, canceled: true, data: null, error: null };
   } catch (error) {
     log.error('Error selecting backup file:', error);
     return { success: false, data: null, error: error.message };

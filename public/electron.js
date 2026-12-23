@@ -259,7 +259,7 @@ ipcMain.handle('export-data', async () => {
 
 ipcMain.handle('import-data', async (event, backupPath) => {
   try {
-    const data = await exportService.importData(backupPath);
+    const data = await exportService.restoreBackup(backupPath);
     return { success: true, data, error: null };
   } catch (error) {
     console.error('Error importing data:', error);
@@ -269,7 +269,7 @@ ipcMain.handle('import-data', async (event, backupPath) => {
 
 ipcMain.handle('list-backups', async () => {
   try {
-    const backups = exportService.listBackups();
+    const backups = await exportService.listBackups();
     return { success: true, data: backups, error: null };
   } catch (error) {
     console.error('Error listing backups:', error);
@@ -279,7 +279,7 @@ ipcMain.handle('list-backups', async () => {
 
 ipcMain.handle('delete-backup', async (event, filename) => {
   try {
-    exportService.deleteBackup(filename);
+    await exportService.deleteBackup(filename);
     return { success: true, data: null, error: null };
   } catch (error) {
     console.error('Error deleting backup:', error);
@@ -297,7 +297,7 @@ ipcMain.handle('select-backup-file', async () => {
     });
     
     if (result.canceled) {
-      return { success: false, data: null, error: 'User canceled' };
+      return { success: false, canceled: true, data: null, error: null };
     }
     
     return { success: true, data: result.filePaths[0], error: null };
