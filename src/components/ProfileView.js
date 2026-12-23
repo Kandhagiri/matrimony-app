@@ -28,6 +28,8 @@ import { formatDateForDisplay, calculateAge } from '../utils/dateUtils';
 
 const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'main' }) => {
   const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [imageDialog, setImageDialog] = useState({ open: false, image: null });
   const [deleteDialog, setDeleteDialog] = useState(false);
   const [statusDialog, setStatusDialog] = useState(false);
@@ -37,6 +39,15 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
   }, [profileId]);
 
   const loadProfile = async () => {
+    if (!profileId) {
+      setLoadError('சுயவிவர ID இல்லை');
+      setProfile(null);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setLoadError(null);
     try {
       const result = await window.electronAPI.getProfileById(profileId);
       if (result.success && result.data) {
@@ -73,12 +84,18 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
 
         setProfile(profile);
       } else {
-        onShowSnackbar(result.error || 'பிழை: சுயவிவரத்தை ஏற்ற முடியவில்லை', 'error');
+        const errorMessage = result.error || 'பிழை: சுயவிவரத்தை ஏற்ற முடியவில்லை';
+        setLoadError(errorMessage);
+        onShowSnackbar(errorMessage, 'error');
         setProfile(null);
       }
     } catch (error) {
-      onShowSnackbar('பிழை: ' + error.message, 'error');
+      const errorMessage = 'பிழை: ' + error.message;
+      setLoadError(errorMessage);
+      onShowSnackbar(errorMessage, 'error');
       setProfile(null);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -458,7 +475,7 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
       const result = await window.electronAPI.deleteProfile(profileId);
       if (result.success) {
         onShowSnackbar('சுயவிவரம் நீக்கப்பட்டது', 'success');
-        onNavigate('main');
+        onNavigate(previousPage === 'search' ? 'search' : 'main');
       } else {
         onShowSnackbar(result.error || 'பிழை: சுயவிவரத்தை நீக்க முடியவில்லை', 'error');
       }
@@ -492,10 +509,44 @@ const ProfileView = ({ profileId, onNavigate, onShowSnackbar, previousPage = 'ma
     }
   };
 
+  if (loading) {
+    return (
+      <Container maxWidth="lg">
+        <Paper sx={{ p: 3, mt: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Typography className="tamil-text">Loading...</Typography>
+            <Button
+              startIcon={<ArrowBack />}
+              onClick={() => onNavigate(previousPage || 'main')}
+              className="tamil-text"
+              variant="outlined"
+            >
+              பின்
+            </Button>
+          </Box>
+        </Paper>
+      </Container>
+    );
+  }
+
   if (!profile) {
     return (
-      <Container>
-        <Typography>Loading...</Typography>
+      <Container maxWidth="lg">
+        <Paper sx={{ p: 3, mt: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Typography className="tamil-text" color="error">
+              {loadError || 'சுயவிவரத்தை ஏற்ற முடியவில்லை'}
+            </Typography>
+            <Button
+              startIcon={<ArrowBack />}
+              onClick={() => onNavigate(previousPage || 'main')}
+              className="tamil-text"
+              variant="outlined"
+            >
+              பின்
+            </Button>
+          </Box>
+        </Paper>
       </Container>
     );
   }

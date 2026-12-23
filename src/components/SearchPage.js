@@ -40,17 +40,21 @@ const OCCUPATION_OPTIONS = [
   'Other',
 ];
 
-const SearchPage = ({ onNavigate }) => {
-  const [criteria, setCriteria] = useState({
-    profileId: '',
-    name: '',
-    gender: '',
-    minAge: '',
-    maxAge: '',
-    minSalary: '',
-    maxSalary: '',
-    isActive: undefined,
-  });
+const DEFAULT_CRITERIA = {
+  profileId: '',
+  name: '',
+  gender: '',
+  minAge: '',
+  maxAge: '',
+  minSalary: '',
+  maxSalary: '',
+  isActive: undefined,
+};
+
+const SearchPage = ({ onNavigate, criteria: controlledCriteria, onCriteriaChange }) => {
+  const [localCriteria, setLocalCriteria] = useState(DEFAULT_CRITERIA);
+  const criteria = controlledCriteria || localCriteria;
+  const setCriteria = onCriteriaChange || setLocalCriteria;
 
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -88,16 +92,7 @@ const SearchPage = ({ onNavigate }) => {
   };
 
   const handleClear = () => {
-    setCriteria({
-      profileId: '',
-      name: '',
-      gender: '',
-      minAge: '',
-      maxAge: '',
-      minSalary: '',
-      maxSalary: '',
-      isActive: undefined,
-    });
+    setCriteria({ ...DEFAULT_CRITERIA });
   };
 
   return (

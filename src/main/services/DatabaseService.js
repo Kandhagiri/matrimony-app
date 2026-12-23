@@ -1,6 +1,25 @@
 const fs = require('fs');
 const path = require('path');
 
+const NATCHATHIRAM_LEGACY_MAP = {
+  'கார்த்திகை': 'கிருத்திகை',
+  'மிருகசீரிஷம்': 'மிருகசீரிடம்',
+  'அத்தம்': 'அஸ்தம்',
+};
+
+function normalizeHoroscope(horoscope) {
+  if (!horoscope || typeof horoscope !== 'object') {
+    return {};
+  }
+  if (horoscope.natchathiram && NATCHATHIRAM_LEGACY_MAP[horoscope.natchathiram]) {
+    return {
+      ...horoscope,
+      natchathiram: NATCHATHIRAM_LEGACY_MAP[horoscope.natchathiram],
+    };
+  }
+  return horoscope;
+}
+
 let Database;
 let useSQLite = false;
 
@@ -139,12 +158,17 @@ class DatabaseService {
         return {
           ...profile,
           Photos: profile.Photos ? JSON.parse(profile.Photos) : [],
-          Horoscope: profile.Horoscope ? JSON.parse(profile.Horoscope) : {},
+          Horoscope: normalizeHoroscope(profile.Horoscope ? JSON.parse(profile.Horoscope) : {}),
         };
       });
     } else {
       const data = fs.readFileSync(this.jsonPath, 'utf8');
-      return JSON.parse(data);
+      return JSON.parse(data).map(profile => ({
+        ...profile,
+        Horoscope: normalizeHoroscope(
+          typeof profile.Horoscope === 'string' ? JSON.parse(profile.Horoscope) : profile.Horoscope
+        ),
+      }));
     }
   }
 
@@ -160,7 +184,7 @@ class DatabaseService {
       return {
         ...profile,
         Photos: profile.Photos ? JSON.parse(profile.Photos) : [],
-        Horoscope: profile.Horoscope ? JSON.parse(profile.Horoscope) : {},
+        Horoscope: normalizeHoroscope(profile.Horoscope ? JSON.parse(profile.Horoscope) : {}),
       };
     } else {
       const profiles = this.getAllProfiles();
@@ -168,7 +192,12 @@ class DatabaseService {
       if (!profile) {
         throw new Error('Profile not found');
       }
-      return profile;
+      return {
+        ...profile,
+        Horoscope: normalizeHoroscope(
+          typeof profile.Horoscope === 'string' ? JSON.parse(profile.Horoscope) : profile.Horoscope
+        ),
+      };
     }
   }
 
@@ -195,7 +224,7 @@ class DatabaseService {
       Address: profileData.Address || '',
       ContactNumber: profileData.ContactNumber || '',
       Photos: JSON.stringify(profileData.Photos || []),
-      Horoscope: JSON.stringify(profileData.Horoscope || {}),
+      Horoscope: JSON.stringify(normalizeHoroscope(profileData.Horoscope || {})),
       IsActive: 1,
       DeactivationReason: null,
       DeactivationDate: null,
@@ -265,7 +294,7 @@ class DatabaseService {
       Address: profileData.Address || '',
       ContactNumber: profileData.ContactNumber || '',
       Photos: JSON.stringify(profileData.Photos || []),
-      Horoscope: JSON.stringify(profileData.Horoscope || {}),
+      Horoscope: JSON.stringify(normalizeHoroscope(profileData.Horoscope || {})),
       UpdatedAt: now,
     };
 

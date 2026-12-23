@@ -30,9 +30,21 @@ const theme = createTheme({
   },
 });
 
+const INITIAL_SEARCH_CRITERIA = {
+  profileId: '',
+  name: '',
+  gender: '',
+  minAge: '',
+  maxAge: '',
+  minSalary: '',
+  maxSalary: '',
+  isActive: undefined,
+};
+
 function App() {
   const [currentPage, setCurrentPage] = useState('main');
-  const [previousPage, setPreviousPage] = useState('main');
+  const [profileReturnPage, setProfileReturnPage] = useState('main');
+  const [searchCriteria, setSearchCriteria] = useState(INITIAL_SEARCH_CRITERIA);
   const [selectedProfile, setSelectedProfile] = useState(null);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
@@ -72,9 +84,14 @@ function App() {
   };
 
   const navigate = (page, profile = null) => {
-    // Track previous page before navigating
-    if (currentPage !== page) {
-      setPreviousPage(currentPage);
+    if (page === 'view') {
+      // Preserve the caller (e.g. 'search') across view <-> edit transitions
+      if (currentPage !== 'view' && currentPage !== 'edit') {
+        setProfileReturnPage(currentPage);
+      }
+    } else if (page === 'main') {
+      setProfileReturnPage('main');
+      setSearchCriteria(INITIAL_SEARCH_CRITERIA);
     }
     setCurrentPage(page);
     setSelectedProfile(profile);
@@ -105,11 +122,17 @@ function App() {
             profileId={selectedProfile?.ProfileID || selectedProfile}
             onNavigate={navigate}
             onShowSnackbar={handleShowSnackbar}
-            previousPage={previousPage}
+            previousPage={profileReturnPage}
           />
         );
       case 'search':
-        return <SearchPage onNavigate={navigate} />;
+        return (
+          <SearchPage
+            onNavigate={navigate}
+            criteria={searchCriteria}
+            onCriteriaChange={setSearchCriteria}
+          />
+        );
       case 'report':
         return <YearlyReport onNavigate={navigate} />;
       case 'backup':

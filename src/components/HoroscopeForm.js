@@ -22,6 +22,7 @@ import {
   TableContainer,
 } from '@mui/material';
 import { disablePramukhIME } from '../utils/tamilTransliteration';
+import { normalizeNatchathiram } from '../utils/dataSanitization';
 
 const RASIS = [
   'மேஷம்', 'ரிஷபம்', 'மிதுனம்', 'கடகம்', 'சிம்மம்', 'கன்னி',
@@ -29,9 +30,9 @@ const RASIS = [
 ];
 
 const NATCHATHIRAMS = [
-  'அஸ்வினி', 'பரணி', 'கார்த்திகை', 'ரோகிணி', 'மிருகசீரிஷம்', 'திருவாதிரை',
+  'அஸ்வினி', 'பரணி', 'கிருத்திகை', 'ரோகிணி', 'மிருகசீரிடம்', 'திருவாதிரை',
   'புனர்பூசம்', 'பூசம்', 'ஆயில்யம்', 'மகம்', 'பூரம்', 'உத்திரம்',
-  'அத்தம்', 'சித்திரை', 'சுவாதி', 'விசாகம்', 'அனுஷம்', 'கேட்டை',
+  'அஸ்தம்', 'சித்திரை', 'சுவாதி', 'விசாகம்', 'அனுஷம்', 'கேட்டை',
   'மூலம்', 'பூராடம்', 'உத்திராடம்', 'திருவோணம்', 'அவிட்டம்', 'சதயம்',
   'பூரட்டாதி', 'உத்திரட்டாதி', 'ரேவதி'
 ];
@@ -64,6 +65,7 @@ const HoroscopeForm = ({ horoscope = {}, onChange, dateOfBirth }) => {
     iruppu: '',
     grahas: Array(12).fill(null).map(() => []),
     ...horoscope,
+    natchathiram: normalizeNatchathiram(horoscope?.natchathiram),
   });
 
   const [grahaDialog, setGrahaDialog] = useState({ open: false, houseIndex: null });

@@ -82,6 +82,17 @@ function sanitizePhotosArray(photos) {
   });
 }
 
+const NATCHATHIRAM_LEGACY_MAP = {
+  'கார்த்திகை': 'கிருத்திகை',
+  'மிருகசீரிஷம்': 'மிருகசீரிடம்',
+  'அத்தம்': 'அஸ்தம்',
+};
+
+function normalizeNatchathiram(value) {
+  const str = String(value || '');
+  return NATCHATHIRAM_LEGACY_MAP[str] || str;
+}
+
 /**
  * Sanitize horoscope data
  * @param {Object} horoscope - Horoscope object
@@ -94,7 +105,7 @@ function sanitizeHoroscopeData(horoscope) {
 
   const sanitized = {
     rasi: String(horoscope.rasi || ''),
-    natchathiram: String(horoscope.natchathiram || ''),
+    natchathiram: normalizeNatchathiram(horoscope.natchathiram),
     patham: String(horoscope.patham || ''),
     birthDate: String(horoscope.birthDate || ''),
     birthTime: String(horoscope.birthTime || ''),
@@ -140,7 +151,7 @@ export function sanitizeProfileData(formData) {
   return sanitized;
 }
 
-export { deepClone, isSerializable, sanitizePhotosArray, sanitizeHoroscopeData };
+export { deepClone, isSerializable, sanitizePhotosArray, sanitizeHoroscopeData, normalizeNatchathiram };
 
 
 

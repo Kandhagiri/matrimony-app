@@ -72,6 +72,28 @@ const EditProfile = ({ profile, onNavigate, onShowSnackbar }) => {
     }
   }, [profile]);
 
+  if (!profile) {
+    return (
+      <Container maxWidth="lg">
+        <Paper sx={{ p: 3, mt: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Typography className="tamil-text">
+              திருத்த சுயவிவரம் தேர்ந்தெடுக்கப்படவில்லை
+            </Typography>
+            <Button
+              startIcon={<ArrowBack />}
+              onClick={() => onNavigate('main')}
+              className="tamil-text"
+              variant="outlined"
+            >
+              முதன்மை பட்டி
+            </Button>
+          </Box>
+        </Paper>
+      </Container>
+    );
+  }
+
   if (!formData) {
     return (
       <Container>
