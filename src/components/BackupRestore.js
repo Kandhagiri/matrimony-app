@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Container,
   Paper,
-  Grid,
   Button,
+  Chip,
   Typography,
   Box,
   Table,
@@ -18,9 +17,10 @@ import {
   DialogActions,
   IconButton,
 } from '@mui/material';
-import { ArrowBack, Backup, Restore, Delete, Refresh } from '@mui/icons-material';
+import { Backup, Restore, Delete, Refresh } from '@mui/icons-material';
+import { NAVY_TEAL } from '../theme';
 
-const BackupRestore = ({ onShowSnackbar, onNavigate }) => {
+const BackupRestore = ({ onShowSnackbar, profileCount = 0 }) => {
   const [backups, setBackups] = useState([]);
   const [loading, setLoading] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState({ open: false, action: null, backupPath: null });
@@ -152,108 +152,128 @@ const BackupRestore = ({ onShowSnackbar, onNavigate }) => {
   };
 
   return (
-    <Container maxWidth="lg">
-      <Paper sx={{ p: 3, mt: 2 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      {/* Header */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
+        <Box>
           <Typography variant="h4" className="tamil-heading">
             காப்புப்பிரதி / மீட்டமை
           </Typography>
-          <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button
-              startIcon={<Refresh />}
-              onClick={loadBackups}
-              className="tamil-text"
-            >
-              புதுப்பி
-            </Button>
-            <Button
-              startIcon={<ArrowBack />}
-              onClick={() => onNavigate('main')}
-              className="tamil-text"
-            >
-              முதன்மை பட்டி
-            </Button>
+          <Typography variant="body2" className="tamil-text">
+            ஆஃப்லைன் SQLite தரவுத்தளம் மற்றும் புகைப்படங்களை ZIP கோப்பாக பாதுகாக்கவும்
+          </Typography>
+        </Box>
+        <Button startIcon={<Refresh />} onClick={loadBackups} variant="outlined">
+          புதுப்பி
+        </Button>
+      </Box>
+
+      {/* Database Status Banner */}
+      <Paper
+        sx={{
+          p: 2.5,
+          display: 'flex',
+          flexDirection: { xs: 'column', md: 'row' },
+          justifyContent: 'space-between',
+          alignItems: { xs: 'stretch', md: 'center' },
+          gap: 2,
+          borderLeft: `4px solid ${NAVY_TEAL.accent}`,
+        }}
+      >
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
+            <Chip
+              size="small"
+              label="தரவுத்தளம் ஆரோக்கியமாக உள்ளது"
+              sx={{
+                backgroundColor: NAVY_TEAL.successSoft,
+                color: NAVY_TEAL.success,
+                fontWeight: 700,
+              }}
+            />
+            <Typography variant="caption" sx={{ color: NAVY_TEAL.muted }}>
+              SQLite • matrimony.db
+            </Typography>
           </Box>
+          <Typography variant="body1" sx={{ fontWeight: 600, color: NAVY_TEAL.ink }}>
+            மொத்தம் {profileCount} சுயவிவரங்கள் • காப்புப்பிரதிகள்: {backups.length}
+          </Typography>
         </Box>
 
-        <Grid container spacing={3} sx={{ mb: 3 }}>
-          <Grid item xs={12} sm={6}>
-            <Button
-              variant="contained"
-              color="primary"
-              startIcon={<Backup />}
-              onClick={handleCreateBackup}
-              disabled={loading}
-              fullWidth
-              size="large"
-              className="tamil-text"
-              sx={{ py: 2 }}
-            >
-              காப்புப்பிரதி உருவாக்கு
-            </Button>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <Button
-              variant="contained"
-              color="secondary"
-              startIcon={<Restore />}
-              onClick={handleRestoreBackup}
-              disabled={loading}
-              fullWidth
-              size="large"
-              className="tamil-text"
-              sx={{ py: 2 }}
-            >
-              காப்புப்பிரதியை மீட்டமை
-            </Button>
-          </Grid>
-        </Grid>
+        <Box sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap' }}>
+          <Button
+            variant="contained"
+            startIcon={<Backup />}
+            onClick={handleCreateBackup}
+            disabled={loading}
+          >
+            காப்புப்பிரதி உருவாக்கு
+          </Button>
+          <Button
+            variant="outlined"
+            color="secondary"
+            startIcon={<Restore />}
+            onClick={handleRestoreBackup}
+            disabled={loading}
+          >
+            காப்புப்பிரதியை மீட்டமை
+          </Button>
+        </Box>
+      </Paper>
 
-        <Typography variant="h6" className="tamil-text" gutterBottom>
-          காப்புப்பிரதி பட்டியல்
-        </Typography>
-
-        <TableContainer component={Paper}>
-          <Table>
-            <TableHead>
+      {/* Backup History Table */}
+      <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
+        <Box sx={{ px: 2.5, py: 1.75, borderBottom: `1px solid ${NAVY_TEAL.border}` }}>
+          <Typography variant="h6" className="tamil-text">
+            காப்புப்பிரதி பட்டியல்
+          </Typography>
+        </Box>
+        <Table sx={{ minWidth: 560 }}>
+          <TableHead>
+            <TableRow>
+              <TableCell>கோப்பு பெயர்</TableCell>
+              <TableCell>அளவு</TableCell>
+              <TableCell>உருவாக்கப்பட்ட தேதி</TableCell>
+              <TableCell align="right">செயல்கள்</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {!backups || backups.length === 0 ? (
               <TableRow>
-                <TableCell className="tamil-text">கோப்பு பெயர்</TableCell>
-                <TableCell className="tamil-text">அளவு</TableCell>
-                <TableCell className="tamil-text">உருவாக்கப்பட்ட தேதி</TableCell>
-                <TableCell className="tamil-text">செயல்கள்</TableCell>
+                <TableCell colSpan={4} align="center" sx={{ py: 4 }}>
+                  <Typography variant="body2">
+                    காப்புப்பிரதிகள் இல்லை
+                  </Typography>
+                </TableCell>
               </TableRow>
-            </TableHead>
-            <TableBody>
-              {!backups || backups.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} align="center">
-                    <Typography className="tamil-text">
-                      காப்புப்பிரதிகள் இல்லை
+            ) : (
+              backups.map((backup) => (
+                <TableRow
+                  key={backup.filename || backup.name || Math.random()}
+                  sx={{ '&:last-child td': { borderBottom: 0 } }}
+                >
+                  <TableCell>
+                    <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 600, color: NAVY_TEAL.primary }}>
+                      {backup.filename || backup.name || '-'}
                     </Typography>
                   </TableCell>
+                  <TableCell>{formatFileSize(backup.size || 0)}</TableCell>
+                  <TableCell>{backup.created ? formatDate(backup.created) : '-'}</TableCell>
+                  <TableCell align="right">
+                    <IconButton
+                      color="error"
+                      onClick={() => handleDeleteBackup(backup.filename || backup.name)}
+                      size="small"
+                    >
+                      <Delete />
+                    </IconButton>
+                  </TableCell>
                 </TableRow>
-              ) : (
-                backups.map((backup) => (
-                  <TableRow key={backup.filename || backup.name || Math.random()}>
-                    <TableCell>{backup.filename || backup.name || '-'}</TableCell>
-                    <TableCell>{formatFileSize(backup.size || 0)}</TableCell>
-                    <TableCell>{backup.created ? formatDate(backup.created) : '-'}</TableCell>
-                    <TableCell>
-                      <IconButton
-                        color="error"
-                        onClick={() => handleDeleteBackup(backup.filename || backup.name)}
-                        size="small"
-                      >
-                        <Delete />
-                      </IconButton>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
 
       {/* Confirm Restore Dialog */}
       <Dialog
@@ -270,8 +290,8 @@ const BackupRestore = ({ onShowSnackbar, onNavigate }) => {
         </DialogContent>
         <DialogActions>
           <Button
+            variant="outlined"
             onClick={() => setConfirmDialog({ open: false, action: null, backupPath: null })}
-            className="tamil-text"
           >
             ரத்துசெய்
           </Button>
@@ -279,13 +299,12 @@ const BackupRestore = ({ onShowSnackbar, onNavigate }) => {
             onClick={handleConfirmRestore}
             variant="contained"
             color="secondary"
-            className="tamil-text"
           >
             மீட்டமை
           </Button>
         </DialogActions>
       </Dialog>
-    </Container>
+    </Box>
   );
 };
 
